@@ -2,7 +2,7 @@
 
 *An ambitious, cozy 2D top-down nature exploration world built entirely from scratch.*
 
-![Meadow Gameplay](public/icon.svg)
+<img src="public/icon.svg" alt="MEADOW icon" width="96">
 
 ## Overview
 MEADOW is a meditative, deeply atmospheric nature simulation where wandering, noticing, collecting, and resting are the sole pursuits. It features a fully procedural, seeded, infinite world filled with biomes, weather systems, dynamic lighting, procedural wildlife, and gentle interactions.
@@ -20,22 +20,26 @@ Built with modern WebGL2 (and an automatic Canvas 2D fallback), this project con
 
 ## Getting Started
 
-### Prerequisites
-- Node.js
+### Run locally
+```sh
+npm install
+npm run dev        # http://127.0.0.1:5173/wander/
+```
 
-### Installation
-1. Clone the repository
-2. Run `npm install` to install dependencies
-3. Run `npm run dev` to start the local development server
+The app is built for the `/wander/` base path (`vite.config.ts`), and the service worker registers there too.
 
 ### Building & Testing
-- **Production Build**: `npm run build`
-- **Tests**: `npm run test`
-- **Type Checking**: `npm run typecheck`
+- **Production build**: `npm run build` (runs `tsc --noEmit`, then `vite build` into `dist/`)
+- **Preview the build**: `npm run preview`
+- **Tests**: `npm test` (Vitest, specs in `tests/`)
+
+Development notes live in [HANDOFF.md](./HANDOFF.md) (milestone status), [ROADMAP.md](./ROADMAP.md) and [PLAN.md](./PLAN.md).
 
 ## Controls
 - **Movement**: WASD, Arrow Keys, or Virtual Joystick on mobile
-- **Action/Interact**: `Space`, `E`, or Amber Action Button on mobile
+- **Interact**: `E`, or the amber action button on mobile
+- **Action**: `Space`
+- **Debug overlay**: `F3`
 - **Photo Mode**: `P`
 - **Journal**: `J`
 - **Map**: `M`
