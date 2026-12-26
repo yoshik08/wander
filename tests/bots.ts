@@ -140,7 +140,7 @@ export class Bot {
       if (bad && this.r.chance(Math.max(b.hazard, 0.5))) {
         if (g.y < -15 && Math.abs(g.x) > 45) this.go(g.x * 0.2, 25);
         else {
-          this.go(g.x * 0.5, -70);
+          this.go(g.x * 0.5, -70); // up and away, but short of the bell
           this.flick = 0.09;
           this.wantAct = true;
         }
@@ -154,7 +154,7 @@ export class Bot {
         if (!f.alive || f.def.cls !== 'drop' || f.state === 'flying' || f.flavour === 'mint' || f.y > 130) continue;
         if (Math.hypot(g.x - f.x, g.y - (f.y + 34)) > 16) this.go(f.x, f.y + 34);
         else {
-          this.go(f.x * 0.4, f.y - 150);
+          this.go(f.x * 0.4, Math.max(-175, f.y - 150));
           this.flick = 0.14;
           this.wantAct = false;
         }

@@ -243,7 +243,7 @@ export class Sim {
   }
   /** visible multiplier */
   get mult(): number {
-    return 1 + this.tips + Math.floor(Math.min(this.streak, 24) / 4);
+    return 1 + this.tips * 2 + Math.floor(Math.min(this.streak, 24) / 6);
   }
   hasFlavour(id: FlavourId): ActiveFlavour | undefined {
     for (const f of this.active) if (f.id === id) return f;
@@ -1416,7 +1416,7 @@ export class Sim {
       }
     }
     if (this.phase === 'rush') {
-      const k = Math.min(3 + this.course, 9);
+      const k = Math.min(6 + this.course * 1.5, 15) | 0;
       const side = h % 4 < 2 ? -1 : 1;
       for (let i = 0; i < k; i++) {
         const f = this.spawnFood('crumb', side * this.rng.range(5, 60), LIPS_Y - 60, side * this.rng.range(-110, 40), this.rng.range(220, 420), 'enter');

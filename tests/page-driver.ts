@@ -1,5 +1,6 @@
 /** Runs inside the page. Turns bot decisions into real PointerEvents on the canvas, so the whole input layer is exercised. */
 import { Bot, type BotName } from './bots.ts';
+export { Bot };
 import { STEP } from '../src/sim/types.ts';
 
 const dbg = (): any => (window as any).__GAME_DEBUG__;

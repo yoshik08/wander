@@ -411,7 +411,9 @@ export function createRenderer(): Renderer {
     const def = f.def;
     const list = def.cls === 'drop' ? dropFrames.get(f.flavour) : artFrames.get(def.id);
     const x = f.px + (f.x - f.px) * alpha, y = f.py + (f.y - f.py) * alpha;
-    const s = f.data === 2 ? 2 : 1;
+    // drawn a little larger than it collides, with a bump when it lands on a tooth or on you
+    let s = f.data === 2 ? 2 : 1.16;
+    if (f.t < 0.16 && (f.state === 'seated' || f.state === 'carried')) s *= 1 + 0.32 * (1 - f.t / 0.16);
     let a = f.pa + (f.a - f.pa) * alpha;
     if (def.cls === 'drop') a = Math.sin(now * 3 + f.uid) * 0.15;
     if (f.data === 1) at(F.rays, x, y, (def.r + 8) / 22, now * 0.7, Z.tint, T_MINT);

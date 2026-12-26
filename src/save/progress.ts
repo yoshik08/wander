@@ -19,7 +19,7 @@ export const UNLOCKS: Unlock[] = [
   { host: 'shark', need: 5, have: (s) => s.totals.bestCourse ?? 0, unit: 'courses in one sitting' },
   { host: 'count', need: 8, have: (s) => food(s, 'garlic'), unit: 'cloves of garlic' },
   { host: 'horse', need: 40, have: (s) => food(s, 'carrot'), unit: 'carrots' },
-  { host: 'dentist', need: 150000, have: (s) => s.best, unit: 'points in one run' },
+  { host: 'dentist', need: 500000, have: (s) => s.best, unit: 'points in one run' },
   { host: 'hen', need: 30, have: (s) => food(s, 'egg'), unit: 'eggs' },
   { host: 'snail', need: 20, have: (s) => Object.keys(s.secrets).length, unit: 'discoveries' },
 ];
