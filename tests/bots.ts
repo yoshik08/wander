@@ -146,6 +146,20 @@ export class Bot {
         return;
       }
     }
+    // a flavour he would rather not have: get under it and swat it out of the lips
+    if (b.refuse) {
+      for (let i = 0; i < s.foodHi; i++) {
+        const f = s.foods[i];
+        if (!f.alive || f.def.cls !== 'drop' || f.state === 'flying' || f.flavour === 'mint' || f.y > 130) continue;
+        if (Math.hypot(g.x - f.x, g.y - (f.y + 34)) > 16) this.go(f.x, f.y + 34);
+        else {
+          this.go(f.x * 0.4, f.y - 150);
+          this.flick = 0.14;
+          this.wantAct = false;
+        }
+        return;
+      }
+    }
     // the outside world
     if (b.bell || b.golden) {
       const p = (b.bell && s.findProp('bell')) || (b.golden && s.findProp('golden')) || null;

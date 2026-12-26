@@ -1399,8 +1399,8 @@ export class Sim {
     // a course swells as it goes on
     const n = this.course;
     const grow = Math.min(1, this.barInCourse / 14);
-    let perBar = (1.25 + Math.min(n - 1, 8) * 0.13 + grow * (0.35 + n * 0.04)) * this.mods.spawn;
-    if (this.bar < 2) perBar = 1;
+    let perBar = (1.22 + Math.min(n - 1 + this.tips * 0.6, 12) * 0.12 + grow * (0.35 + n * 0.04)) * this.mods.spawn;
+    if (this.bar < 2) perBar = (this.opts.runs ?? 9) < 3 ? 1 : 1.7;
     if (this.phase === 'rush') perBar = 0;
     if (this.freeCount() < 2) perBar *= 1.45;
     this.spawnAcc += perBar / 8;
@@ -1515,7 +1515,7 @@ export class Sim {
       }
       this.startRush();
     }
-    const want = Math.min(204, (this.host.bpm + (this.course - 1) * 7 + Math.min(this.bar, 90) * 0.32) * this.mods.tempo);
+    const want = Math.min(204, (this.host.bpm + (this.course - 1) * 6 + this.tips * 3.5 + Math.min(this.bar, 90) * 0.32) * this.mods.tempo);
     this.bpm += (want - this.bpm) * 0.5;
     this.emit('bar', 0, 0, this.bar, this.bpm);
     for (const o of this.hooks.bar) o.bar!(this);

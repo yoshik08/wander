@@ -4,11 +4,11 @@ import '../src/sim/content.ts';
 import { Bot } from '../tests/bots.ts';
 import { STEP } from '../src/sim/types.ts';
 
-const { bot, from, to, host, max } = workerData;
+const { bot, from, to, host, max, tweak = {} } = workerData;
 const out = [];
 for (let seed = from; seed < to; seed++) {
   const s = new Sim({ seed: seed * 7919 + 13, host });
-  const b = new Bot(bot, seed);
+  const b = new Bot(bot, seed, tweak);
   const t0 = process.hrtime.bigint();
   while (s.phase !== 'dead' && s.time < max) s.step(b.think(s, STEP));
   const ns = Number(process.hrtime.bigint() - t0);
