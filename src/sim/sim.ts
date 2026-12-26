@@ -5,7 +5,7 @@
 import { Rng } from './rng.ts';
 import { FOODS, type FlavourId, type FoodDef } from './foods.ts';
 import {
-  buildRing, ringK, HOME_X, HOME_Y, LEG_END, LIPS_Y, REACH, RING_A, RING_B, RING_CY, RING_YC, ROOT_X, ROOT_Y,
+  buildRing, ringK, ringOf, RK, HOME_X, HOME_Y, LEG_END, LIPS_Y, REACH, RING_A, RING_B, RING_CY, RING_YC, ROOT_X, ROOT_Y,
   THROAT_X, THROAT_Y, TIP_R, TOOTH_D,
 } from './ring.ts';
 import {
@@ -25,6 +25,7 @@ const FRONT = 0b0000_1111_1111_0000;
 const BACK = FULL & ~FRONT;
 const ODDS = 0x5555;
 const GRACE = 0.045;
+const RS = new Float64Array(1);
 const CLOSED = 0.1;
 
 export interface Slam {
@@ -140,6 +141,7 @@ export class Sim {
   lastPts = 0;
   private groupSeq = 1;
   crumbRun = 0;
+  private crumbAcc = 0;
 
   readonly tongue: Tongue = {
     x: HOME_X, y: HOME_Y, px: HOME_X, py: HOME_Y, vx: 0, vy: 0, head: -Math.PI / 2, swell: 0, inv: 0, stun: 0,
@@ -399,8 +401,9 @@ export class Sim {
     if (this.phase === 'rush') {
       const flip = Math.round(b / 4) % 2 === 0;
       const g = this.groupSeq++;
-      for (let i = 0; i < TEETH; i++) this.addSlam(b + 1 + ((flip ? i : TEETH - 1 - i) / TEETH) * 2, 1 << i, g, 3);
-      this.addSlam(end, FULL, this.groupSeq++, 0);
+      for (let i = 0; i < TEETH; i++) this.addSlam(b + 0.5 + ((flip ? i : TEETH - 1 - i) / TEETH) * 2.5, 1 << i, g, 3);
+      // a slow ripple every bar, the whole jaw every other one
+      if (flip) this.addSlam(end, FULL, this.groupSeq++, 0);
       this.refreshNext();
       return;
     }
@@ -657,20 +660,20 @@ export class Sim {
     const { x, y } = f;
     this.kill(f);
     this.emit('boom', x, y, 1);
-    for (const t of this.teeth) if (t.alive && Math.hypot(t.x - x, t.y - y) < 72) this.damageTooth(t, 2);
+    for (const t of this.teeth) if (t.alive && Math.sqrt((t.x - x) * (t.x - x) + (t.y - y) * (t.y - y)) < 72) this.damageTooth(t, 2);
     for (let i = 0; i < this.foodHi; i++) {
       const o = this.foods[i];
       if (!o.alive || o.state !== 'free') continue;
       const dx = o.x - x;
       const dy = o.y - y;
-      const d = Math.hypot(dx, dy) || 1;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
       if (d < 170) {
         const p = (1 - d / 170) * 420;
         o.vx += (dx / d) * p;
         o.vy += (dy / d) * p;
       }
     }
-    if (Math.hypot(this.tongue.x - x, this.tongue.y - y) < 74) this.hurt('blast', 'banger');
+    if (Math.sqrt((this.tongue.x - x) * (this.tongue.x - x) + (this.tongue.y - y) * (this.tongue.y - y)) < 74) this.hurt('blast', 'banger');
     for (const o of this.hooks.boom) o.boom!(this, x, y);
   }
 
@@ -874,7 +877,7 @@ export class Sim {
     let tx = Math.max(REACH.x0, Math.min(REACH.x1, input.tx));
     let ty = Math.max(REACH.y0, Math.min(REACH.y1, input.ty));
     if (input.act) {
-      const sp = Math.hypot(g.vx, g.vy);
+      const sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
       let dx: number;
       let dy: number;
       if (g.fast > 200) {
@@ -909,7 +912,7 @@ export class Sim {
     const ay = w * w * (ty - g.y) - 2 * m.damp * w * g.vy;
     g.vx += ax * dt;
     g.vy += ay * dt;
-    let sp = Math.hypot(g.vx, g.vy);
+    let sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
     const top = 1700 * m.speed;
     if (sp > top) {
       g.vx *= top / sp;
@@ -932,7 +935,7 @@ export class Sim {
         g.y += t.ny * push;
       }
     }
-    const lead = Math.hypot(tx - g.x, ty - g.y);
+    const lead = Math.sqrt((tx - g.x) * (tx - g.x) + (ty - g.y) * (ty - g.y));
     if (lead > 7 || sp > 60) {
       const ha = lead > 7 ? Math.atan2(ty - g.y, tx - g.x) : Math.atan2(g.vy, g.vx);
       g.head += angleDiff(ha, g.head) * Math.min(1, dt * 22);
@@ -1056,7 +1059,7 @@ export class Sim {
         if (m.repel && f.def.cls !== 'crumb') {
           const dx = f.x - g.x;
           const dy = f.y - g.y;
-          const d = Math.hypot(dx, dy) || 1;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
           if (d < 84) {
             const p = (1 - d / 84) * 2900 * dt;
             f.vx += (dx / d) * p;
@@ -1066,7 +1069,7 @@ export class Sim {
       } else if (f.state === 'flying') {
         f.vx *= Math.exp(-0.9 * dt);
         f.vy *= Math.exp(-0.9 * dt);
-        if (f.t > 0.7 || Math.hypot(f.vx, f.vy) < 200) {
+        if (f.t > 0.7 || Math.sqrt(f.vx * f.vx + f.vy * f.vy) < 200) {
           f.state = 'free';
           f.t = 0;
         }
@@ -1131,8 +1134,8 @@ export class Sim {
     if (f.state === 'enter' || g.stun > 0 || (g.home > 0 && g.buf <= 0)) return false;
     if (f.def.cls === 'drop') {
       // flavour drops do not stick: you knock them about
-      const d = Math.hypot(dx, dy) || 1;
-      const sp = Math.hypot(g.vx, g.vy);
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
       const kick = Math.max(70, Math.min(820, sp * 0.85));
       f.vx = sp > 120 ? (g.vx / sp) * kick : (dx / d) * kick;
       f.vy = sp > 120 ? (g.vy / sp) * kick : (dy / d) * kick;
@@ -1169,7 +1172,7 @@ export class Sim {
       const home = this.rng.chance(0.4);
       const tx = home ? g.x : this.rng.range(-105, 105);
       const ty = home ? g.y : this.rng.range(-150, 90);
-      const d = Math.hypot(tx - f.x, ty - f.y) || 1;
+      const d = Math.sqrt((tx - f.x) * (tx - f.x) + (ty - f.y) * (ty - f.y)) || 1;
       f.vx += ((tx - f.x) / d) * 150;
       f.vy += ((ty - f.y) / d) * 150;
     }
@@ -1179,7 +1182,9 @@ export class Sim {
 
   private touchWalls(f: Food): boolean {
     const y0 = LIPS_Y * this.ring - 10;
-    const k = ringK(f.x, f.y, this.ring);
+    RS[0] = this.ring;
+    ringOf(f, RS);
+    const k = RK[0];
     if (f.state === 'flying') {
       // thrown hard at the lips: it leaves
       if (f.y < LEG_END && k > 0.8 && f.vy < -330 && Math.abs(f.x) < 74 * this.ring && f.y < -110) {
@@ -1416,10 +1421,12 @@ export class Sim {
       }
     }
     if (this.phase === 'rush') {
-      const k = Math.min(6 + this.course * 1.5, 15) | 0;
-      const side = h % 4 < 2 ? -1 : 1;
-      for (let i = 0; i < k; i++) {
-        const f = this.spawnFood('crumb', side * this.rng.range(5, 60), LIPS_Y - 60, side * this.rng.range(-110, 40), this.rng.range(220, 420), 'enter');
+      // steady rain over the whole width, however fast the music is: slow and everywhere looks like more than fast and in one stream
+      this.crumbAcc += Math.min(20 + this.course * 1.6, 34) * (30 / this.bpm);
+      while (this.crumbAcc >= 1) {
+        this.crumbAcc--;
+        const x = this.rng.range(-96, 96);
+        const f = this.spawnFood('crumb', x, LIPS_Y - 60 + Math.abs(x) * 0.4, x * 0.12, this.rng.range(210, 330), 'enter');
         if (f) f.va = this.rng.range(-6, 6);
       }
     }

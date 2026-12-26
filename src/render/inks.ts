@@ -88,7 +88,8 @@ export class Press {
         this.pal.copyWithin(0, N, N * 2);
       }
     }
-    if (this.due && this.wave < 0 && this.since > 0.46) {
+    // a change of colour over the whole face counts as half a flash everywhere at once, so it may not happen often
+    if (this.due && this.wave < 0 && this.since > (slow ? 1.7 : 1.15)) {
       this.due = false;
       this.since = 0;
       this.dur = slow ? 1.15 : 0.62;

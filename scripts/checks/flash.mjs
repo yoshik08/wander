@@ -47,7 +47,7 @@ export async function flash({ browser, url, report, dir, sabotage = false }, { d
       const w = r[k];
       report.row('flash', `${who}: worst ${what} in any second`, w.flashes <= MAX, w.flashes > 0 ? `${num(w.flashes)} (${w.rule} rule, ${w.scene}, window at ${w.x},${w.y}, ${num(w.t / 1000)} s)` : '0 over 25 % of a window', `<= ${MAX}`);
     }
-    report.facts[`flash_${dev.name}${calm ? '_calm' : ''}`] = { frames: r.frames, general: r.general, red: r.red, cellPx: r.cell };
+    report.facts[`flash_${dev.name}${calm ? '_calm' : ''}`] = { frames: r.frames, motion: r.motion, general: r.general, red: r.red, cellPx: r.cell };
     if (r.sheet) {
       const f = path.join(dir, `flash-${dev.name}${calm ? '-calm' : ''}.png`);
       writeFileSync(f, Buffer.from(r.sheet, 'base64'));

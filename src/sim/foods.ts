@@ -95,11 +95,23 @@ const F: FoodDef[] = [
   { id: 'banger', name: 'Cherry bomb', cls: 'hazard', r: 14, hp: 1, pts: 5, fuse: 9, inside: 'blast', note: 'Not a cherry. Out, out, out.' },
   { id: 'tooth', name: 'His own tooth', cls: 'hazard', r: 12, hp: 2, pts: 5, inside: 'prick', note: 'It is happening.' },
   // ---- small change -----------------------------------------------------------
-  { id: 'crumb', name: 'Crumb', cls: 'crumb', r: 5.5, hp: 1, pts: 4, safe: true, note: 'Rush money.' },
+  { id: 'crumb', name: 'Crumb', cls: 'crumb', r: 5.5, hp: 1, pts: 7, safe: true, weight: 0.5, note: 'Rush money.' },
   { id: 'golden', name: 'Golden crumb', cls: 'crumb', r: 10, hp: 1, pts: 120, safe: true, note: 'Always on the wrong side of the teeth.' },
   { id: 'drop', name: 'Flavour', cls: 'drop', r: 11, hp: 1, pts: 0, safe: true, weight: 0.8, note: '' },
 ];
 
+/**
+ * Every definition gets the same fields in the same order. The hot loops read them thousands of times a frame, and an engine that has to
+ * cope with many different object shapes allocates a fresh number for every fraction it reads.
+ */
+function sameShape(d: FoodDef): FoodDef {
+  return {
+    id: d.id, name: d.name, cls: d.cls, r: d.r, hp: d.hp, pts: d.pts, flavour: d.flavour, hard: d.hard, leaves: d.leaves, glue: d.glue, heal: d.heal,
+    cool: d.cool, plunger: d.plunger, holdLimit: d.holdLimit, outside: d.outside, inside: d.inside, safe: d.safe, weight: d.weight, wings: d.wings,
+    fuse: d.fuse, note: d.note,
+  };
+}
+for (let i = 0; i < F.length; i++) F[i] = sameShape(F[i]);
 export const FOODS: Record<string, FoodDef> = {};
 for (const f of F) FOODS[f.id] = f;
 export const FOOD_LIST: readonly FoodDef[] = F;
@@ -107,6 +119,7 @@ export const FOOD_LIST: readonly FoodDef[] = F;
 /** Secret content registers here so that nothing else has to know about it. */
 export function registerFood(def: FoodDef): void {
   if (FOODS[def.id]) return;
-  FOODS[def.id] = def;
-  F.push(def);
+  const d = sameShape(def);
+  FOODS[d.id] = d;
+  F.push(d);
 }

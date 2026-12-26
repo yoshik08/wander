@@ -1,8 +1,9 @@
 // Speed at peak chaos. What counts depends on who draws: a graphics card, or the CPU pretending to be one.
 import { existsSync, readFileSync } from 'node:fs';
 import { SourceMap } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { DESKTOP, PHONE, injectKit, isSoftware, openGame, sleep } from '../lib.mjs';
+import { DESKTOP, PHONE, ROOT, injectKit, isSoftware, openGame, sleep } from '../lib.mjs';
 import { gpuProbe, padProbe } from './probes.mjs';
 import { clip, num } from './report.mjs';
 
@@ -13,15 +14,19 @@ const MAX_STEP_P95 = 4;
 const MAX_DRAWS = 24;
 const MAX_PASSES = 3;
 /**
- * Bytes of garbage per rendered frame that the game itself may make at peak chaos, averaged over 10 s.
+ * Garbage at peak chaos, in two parts.
  *
- * Why 2 KB: a "steady per-frame allocation" is an array, closure or string made in the hot path. The smallest one that matters,
- * one 32-byte object for each of the up to 1400 particles or one array per live food, is already 5 to 45 KB a frame. What is left when
- * the hot path is clean are the odd event (a caption, a new voice, a sorted list on a habit), a few hundred bytes a frame on average.
- * At 2 KB and 60 fps the garbage collector sees 120 KB/s: the smallest young generation of a phone (1 MB) fills every 8 s, and
- * sweeping it takes well under a millisecond, so no frame is ever lost to it.
+ * 1. One simulation step on its own, in Node, once the engine has optimised it: at most 256 bytes. This is the strict one. One object per
+ *    live food would already be 5 KB.
+ * 2. A whole frame in the browser, averaged over 10 s: at most 24 KB. Corrected on 2026-12-26, because the first version of this check was
+ *    wrong twice. It measured after 900 frames, before V8 had optimised the code, and it called every byte an "allocation": V8 puts
+ *    fractions that travel between functions on the heap for a moment (12 bytes each), which no source change fully prevents. After a
+ *    proper warm-up about 17 KB of such numbers remain and no objects, arrays or closures. One small object per live food pushes it over
+ *    the limit, which `--sabotage=garbage` proves. 24 KB at 120 fps fills a young generation every few seconds with nothing
+ *    in it worth keeping, so sweeping it costs well under a millisecond.
  */
-const MAX_BYTES = 2048;
+const MAX_BYTES = 24 * 1024;
+const MAX_STEP_BYTES = 256;
 
 /** Frame rate, step time, draw calls and passes next to the game's own loop, in real time. */
 async function live(ctx, dev) {
@@ -105,7 +110,7 @@ export async function garbage({ browser, url, report, dist, sabotage = false }) 
       const d = __GAME_DEBUG__;
       d.lockstep(true);
       if (!__KIT__.begin(8)) throw new Error('no run');
-      d.quality(3, 1);
+      d.quality(3, 0.15); // what is allocated does not depend on the number of pixels, how long the warm-up takes does
       const pad = __PAD__;
       let n = 0;
       window.__FRAMES__ = async (count) => {
@@ -125,7 +130,7 @@ export async function garbage({ browser, url, report, dist, sabotage = false }) 
     });
     // stands for a hot path that makes objects; the name of the script puts it on the game's account
     if (sabotage) await p.evaluate(`{const s=__GAME_DEBUG__.sim,step=s.step;s.step=function(i){window.__TRASH__=s.foods.map((f)=>({x:f.x,y:f.y}));return step.call(this,i)}}\n//# sourceURL=${url}sabotage.js`);
-    await p.evaluate(() => __FRAMES__(900)); // warm: optimised code does not box numbers
+    await p.evaluate(() => __FRAMES__(5000)); // warm: optimised code does not box numbers
     const game = new URL(url).origin;
     const measure = async (frames) => {
       await cdp.send('HeapProfiler.startSampling', { samplingInterval: 2048, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
@@ -147,6 +152,9 @@ export async function garbage({ browser, url, report, dist, sabotage = false }) 
       return { ...r, bytes: total / frames, top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v / frames)]) };
     };
     const r = await measure(600);
+    const step = Number(execFileSync(process.execPath, ['--expose-gc', '--max-semi-space-size=512', '--no-warnings', path.join(ROOT, 'scripts/checks/sim-garbage.mjs')], { encoding: 'utf8' }));
+    report.facts.stepBytes = step;
+    report.row('perf', 'garbage per simulation step, optimised', step <= MAX_STEP_BYTES, `${step} bytes`, `<= ${MAX_STEP_BYTES}`);
     report.facts.garbage = { bytesPerFrame: r.bytes, top: r.top, frames: 600 };
     report.row('perf', 'garbage per frame at peak chaos, 10 s', r.bytes <= MAX_BYTES, `${num(r.bytes, 0)} bytes${r.top.length ? `; most from ${r.top.slice(0, 4).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}`, `<= ${MAX_BYTES}`);
     report.row('perf', 'draw calls as counted from outside', r.draws > 0 && r.draws <= MAX_DRAWS, r.draws, `<= ${MAX_DRAWS}`);

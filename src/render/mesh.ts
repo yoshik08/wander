@@ -5,6 +5,8 @@ import { K, Z } from './shaders.ts';
 const STRIDE = 7;
 export const MESH_STRIDE = STRIDE * 4;
 
+const VX = new Float64Array(6);
+const PR = new Uint32Array(1);
 export class Mesh {
   readonly data: Float32Array;
   readonly u: Uint32Array;
@@ -22,6 +24,19 @@ export class Mesh {
   }
   room(v: number, i: number): boolean {
     return (this.n + v) * STRIDE <= this.data.length && this.k + i <= this.idx.length;
+  }
+  /** the vertex waits in `VX`; numbers handed over as arguments would be boxed on the heap, thousands of times a frame */
+  w(): number {
+    const o = this.n * STRIDE;
+    const f = this.data;
+    f[o] = VX[0];
+    f[o + 1] = VX[1];
+    f[o + 2] = VX[2];
+    f[o + 3] = VX[3];
+    f[o + 4] = VX[4];
+    f[o + 5] = VX[5];
+    this.u[o + 6] = PR[0];
+    return this.n++;
   }
   v(x: number, y: number, a: number, b: number, c: number, d: number, par: number): number {
     const o = this.n * STRIDE;
@@ -77,7 +92,7 @@ const fly = new Float32Array(LOOP + 1);
       px.push(-RING_A * Math.cos(a));
       py.push(RING_YC - RING_B * Math.sin(a));
     }
-    if (i) cum.push(cum[i - 1] + Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]));
+    if (i) cum.push(cum[i - 1] + Math.sqrt((px[i] - px[i - 1]) * (px[i] - px[i - 1]) + (py[i] - py[i - 1]) * (py[i] - py[i - 1])));
   }
   const total = cum[400];
   const k = total / SIDE.reduce((a, b) => a + b, 0);
@@ -123,10 +138,10 @@ const fly = new Float32Array(LOOP + 1);
   for (let i = 0; i <= LOOP; i++) {
     const a = i === 0 ? LOOP - 1 : i - 1, b = i === LOOP ? 1 : i + 1;
     const dx = bx[b] - bx[a], dy = by[b] - by[a];
-    const l = Math.hypot(dx, dy) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy) || 1;
     bnx[i] = dy / l;
     bny[i] = -dx / l;
-    arc[i] = i ? arc[i - 1] + Math.hypot(bx[i] - bx[i - 1], by[i] - by[i - 1]) : 0;
+    arc[i] = i ? arc[i - 1] + Math.sqrt((bx[i] - bx[i - 1]) * (bx[i] - bx[i - 1]) + (by[i] - by[i - 1]) * (by[i] - by[i - 1])) : 0;
   }
 })();
 
@@ -162,11 +177,12 @@ export function pose(ring: number, off: Float32Array): void {
 export function flesh(m: Mesh, lipBase: number, lipK: number): void {
   if (!m.room(LOOP + 2, LOOP * 3)) return;
   const pr = par(K.flat, Z.gum, 0.0);
+  PR[0] = pr;
   const c = m.v(0, 40, 90, 90, 0, 0, pr);
   const s = m.n;
   for (let i = 0; i <= LOOP; i++) {
     const o = lipBase + 4 + (lift[i] - 33) * lipK;
-    m.v(lx[i] + bnx[i] * o, ly[i] + bny[i] * o, 90, 90, phase[i], arc[i], pr);
+    VX[0] = lx[i] + bnx[i] * o; VX[1] = ly[i] + bny[i] * o; VX[2] = 90; VX[3] = 90; VX[4] = phase[i]; VX[5] = arc[i]; m.w();
   }
   for (let i = 0; i < LOOP; i++) m.tri(c, s + i, s + i + 1);
 }
@@ -174,6 +190,7 @@ export function flesh(m: Mesh, lipBase: number, lipK: number): void {
 export function floor(m: Mesh): void {
   if (!m.room((LOOP + 1) * 2 + 1, LOOP * 9)) return;
   const pr = par(K.floor, Z.mouth);
+  PR[0] = pr;
   const cy = 30;
   const c = m.v(0, cy, 110, 0, Math.abs(172 - cy), 0, pr);
   const s = m.n;
@@ -184,11 +201,11 @@ export function floor(m: Mesh): void {
       y = fly[i];
     }
     const dx = -x, dy = cy - y;
-    const l = Math.hypot(dx, dy) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy) || 1;
     const k = Math.min(0.8, 52 / l);
     const ix = x + dx * k, iy = y + dy * k;
-    m.v(x, y, -1.5, phase[i], Math.hypot(x, y - 172), 0, pr);
-    m.v(ix, iy, k * l - 1.5, phase[i], Math.hypot(ix, iy - 172), 0, pr);
+    VX[0] = x; VX[1] = y; VX[2] = -1.5; VX[3] = phase[i]; VX[4] = Math.sqrt(x * x + (y - 172) * (y - 172)); VX[5] = 0; m.w();
+    VX[0] = ix; VX[1] = iy; VX[2] = k * l - 1.5; VX[3] = phase[i]; VX[4] = Math.sqrt(ix * ix + (iy - 172) * (iy - 172)); VX[5] = 0; m.w();
   }
   for (let i = 0; i < LOOP; i++) {
     const a = s + i * 2;
@@ -202,13 +219,14 @@ export function floor(m: Mesh): void {
 export function upperGum(m: Mesh, lipBase: number, lipK: number): void {
   if (!m.room((RING_N + 1) * 2, RING_N * 6)) return;
   const pr = par(K.band, Z.gum);
+  PR[0] = pr;
   const s = m.n;
   for (let i = 0; i <= RING_N; i++) {
     const a = lift[i] + 12;
     const b = Math.max(a + 10, lipBase + 5 + (lift[i] - 33) * lipK);
     const w = b - a;
-    m.v(lx[i] + bnx[i] * a, ly[i] + bny[i] * a, 0, w, phase[i], arc[i], pr);
-    m.v(lx[i] + bnx[i] * b, ly[i] + bny[i] * b, w, 0, phase[i], arc[i], pr);
+    VX[0] = lx[i] + bnx[i] * a; VX[1] = ly[i] + bny[i] * a; VX[2] = 0; VX[3] = w; VX[4] = phase[i]; VX[5] = arc[i]; m.w();
+    VX[0] = lx[i] + bnx[i] * b; VX[1] = ly[i] + bny[i] * b; VX[2] = w; VX[3] = 0; VX[4] = phase[i]; VX[5] = arc[i]; m.w();
   }
   for (let i = 0; i < RING_N; i++) {
     const a = s + i * 2;
@@ -221,13 +239,14 @@ export function upperGum(m: Mesh, lipBase: number, lipK: number): void {
 export function lips(m: Mesh, lipBase: number, lipK: number, width: number, puff: number): void {
   if (!m.room((LOOP + 1) * 2, LOOP * 6)) return;
   const pr = par(K.lip, Z.lip);
+  PR[0] = pr;
   const s = m.n;
   for (let i = 0; i <= LOOP; i++) {
     const o = lipBase + (lift[i] - 33) * lipK;
     const low = i > RING_N ? Math.sin(((i - RING_N) / LOW_N) * Math.PI) : 0;
     const w = width + low * 5 + puff + (i > 34 && i < 46 ? Math.abs(i - 40) * 0.7 - 3 : 0);
-    m.v(lx[i] + bnx[i] * o, ly[i] + bny[i] * o, 0, w, phase[i], arc[i], pr);
-    m.v(lx[i] + bnx[i] * (o + w), ly[i] + bny[i] * (o + w), w, 0, phase[i], arc[i], pr);
+    VX[0] = lx[i] + bnx[i] * o; VX[1] = ly[i] + bny[i] * o; VX[2] = 0; VX[3] = w; VX[4] = phase[i]; VX[5] = arc[i]; m.w();
+    VX[0] = lx[i] + bnx[i] * (o + w); VX[1] = ly[i] + bny[i] * (o + w); VX[2] = w; VX[3] = 0; VX[4] = phase[i]; VX[5] = arc[i]; m.w();
   }
   for (let i = 0; i < LOOP; i++) {
     const a = s + i * 2;
@@ -250,7 +269,7 @@ export const tip = { x: 0, y: 78, dx: 0, dy: -1, len: 1, w: 21 };
  * arrives a little late, which is what makes it meat.
  */
 export function tongue(
-  m: Mesh, gx: number, gy: number, cx: number, cy: number, ex: number, ey: number, swell: number, squash: number, wave: number, time: number, lump: number,
+  m: Mesh, gx: number, gy: number, cx: number, cy: number, ex: number, ey: number, swell: number, squash: number, wave: number, time: number, lump: number, fast: number,
 ): void {
   const y0 = ROOT_Y + 6;
   let len = 0;
@@ -259,11 +278,12 @@ export function tongue(
     const a = q * q * q, b = 3 * q * q * t, c = 3 * q * t * t, d = t * t * t;
     tx[i] = a * ROOT_X + b * cx + c * ex + d * gx;
     ty[i] = a * y0 + b * cy + c * ey + d * gy;
-    if (i) len += Math.hypot(tx[i] - tx[i - 1], ty[i] - ty[i - 1]);
+    if (i) len += Math.sqrt((tx[i] - tx[i - 1]) * (tx[i] - tx[i - 1]) + (ty[i] - ty[i - 1]) * (ty[i] - ty[i - 1]));
   }
   const fat = swell * 3.3;
   let dist = 0;
-  const pr = par(K.tongue, Z.tongue);
+  const pr = par(K.tongue, Z.tongue, fast);
+  PR[0] = pr;
   const s = m.n;
   if (!m.room((SEG + 1) * 2 + 2, SEG * 6 + 6)) return;
   tip.len = len;
@@ -271,17 +291,17 @@ export function tongue(
   for (let i = 0; i <= SEG; i++) {
     const a = i ? i - 1 : 0, b = i < SEG ? i + 1 : SEG;
     let ddx = tx[b] - tx[a], ddy = ty[b] - ty[a];
-    const l = Math.hypot(ddx, ddy);
+    const l = Math.sqrt(ddx * ddx + ddy * ddy);
     if (l > 0.001) {
       ddx /= l;
       ddy /= l;
       dx = ddx;
       dy = ddy;
     }
-    if (i) dist += Math.hypot(tx[i] - tx[i - 1], ty[i] - ty[i - 1]);
+    if (i) dist += Math.sqrt((tx[i] - tx[i - 1]) * (tx[i] - tx[i - 1]) + (ty[i] - ty[i - 1]) * (ty[i] - ty[i - 1]));
     const t = i / SEG;
     // narrow where it leaves the throat, a paddle at the end
-    let w = 17.5 + fat * 0.9 + 4.5 * smooth(t, 0.35, 0.95) + 2.2 * Math.sin(t * 9 - time * 7) * wave * (1 - t * 0.6);
+    let w = 17.5 + fat * 0.9 + 4.5 * smooth(t, 0.35, 0.95) + 2.2 * Math.sin(t * 9 - time * 4) * wave * (1 - t * 0.6);
     if (lump > 0) w += lump * 3 * Math.sin(t * 17 + 1) * Math.sin(t * 5.3);
     w *= 1 - squash * 0.22 * smooth(t, 0.2, 0.9);
     if (t > 0.86) w += squash * 3 * smooth(t, 0.86, 1);
@@ -289,8 +309,8 @@ export function tongue(
     const pad = w + 6.5;
     const nx = -dy, ny = dx;
     const past = dist - len;
-    m.v(tx[i] + nx * pad, ty[i] + ny * pad, pad, past, w, dist, pr);
-    m.v(tx[i] - nx * pad, ty[i] - ny * pad, -pad, past, w, dist, pr);
+    VX[0] = tx[i] + nx * pad; VX[1] = ty[i] + ny * pad; VX[2] = pad; VX[3] = past; VX[4] = w; VX[5] = dist; m.w();
+    VX[0] = tx[i] - nx * pad; VX[1] = ty[i] - ny * pad; VX[2] = -pad; VX[3] = past; VX[4] = w; VX[5] = dist; m.w();
   }
   tip.x = gx;
   tip.y = gy;
@@ -299,8 +319,8 @@ export function tongue(
   const w = tw[SEG];
   tip.w = w;
   const e = w + 7, pad = w + 6.5;
-  m.v(gx + dx * e - dy * pad, gy + dy * e + dx * pad, pad, e, w, len + e, pr);
-  m.v(gx + dx * e + dy * pad, gy + dy * e - dx * pad, -pad, e, w, len + e, pr);
+  VX[0] = gx + dx * e - dy * pad; VX[1] = gy + dy * e + dx * pad; VX[2] = pad; VX[3] = e; VX[4] = w; VX[5] = len + e; m.w();
+  VX[0] = gx + dx * e + dy * pad; VX[1] = gy + dy * e - dx * pad; VX[2] = -pad; VX[3] = e; VX[4] = w; VX[5] = len + e; m.w();
   for (let i = 0; i <= SEG; i++) {
     const a = s + i * 2;
     m.tri(a, a + 1, a + 2);
@@ -317,17 +337,18 @@ export function strand(m: Mesh, x0: number, y0: number, x1: number, y1: number, 
   const N = 6;
   if (!m.room((N + 1) * 2, N * 6)) return;
   const pr = par(K.string, zone);
+  PR[0] = pr;
   const s = m.n;
   const dx = x1 - x0, dy = y1 - y0;
-  const l = Math.hypot(dx, dy) || 1;
+  const l = Math.sqrt(dx * dx + dy * dy) || 1;
   const nx = -dy / l, ny = dx / l;
   for (let i = 0; i <= N; i++) {
     const t = i / N, q = Math.sin(Math.PI * t);
     const w = w0 + (w1 - w0) * q;
     const x = x0 + dx * t, y = y0 + dy * t + sag * q;
     const p = w + 2.4;
-    m.v(x + nx * p, y + ny * p, p, 0, w, t * l, pr);
-    m.v(x - nx * p, y - ny * p, -p, 0, w, t * l, pr);
+    VX[0] = x + nx * p; VX[1] = y + ny * p; VX[2] = p; VX[3] = 0; VX[4] = w; VX[5] = t * l; m.w();
+    VX[0] = x - nx * p; VX[1] = y - ny * p; VX[2] = -p; VX[3] = 0; VX[4] = w; VX[5] = t * l; m.w();
   }
   for (let i = 0; i < N; i++) {
     const a = s + i * 2;

@@ -5,7 +5,7 @@ import type { Food, SimEvent } from '../sim/types.ts';
 import { ART, bake } from '../art/index.ts';
 import { FLAVOUR_IDS, HABITS, HOSTS } from '../sim/rules.ts';
 import { THROAT_Y } from '../sim/ring.ts';
-import { Atlas, Batch, FLOATS } from './atlas.ts';
+import { Atlas, Batch, FLOATS, SP } from './atlas.ts';
 import { Gpu, type Program } from './gl.ts';
 import { baseJobs, EM, TOOTH_W, typeJobs, type Face } from './shapes.ts';
 import { faceJobs, MAP, paintFace } from './face.ts';
@@ -88,7 +88,16 @@ export function createRenderer(): Renderer {
 
   // animation state
   const off = new Float32Array(16).fill(34);
-  let squash = 0, shake = 0, gulp = 0, hurt = 0, wobbleT = 0;
+  // The camera is knocked once in a direction and settles without swinging back: rattling the picture ten times a second is a strobe along every dark edge.
+  let camX = 0, camY = 0, camVX = 0, camVY = 0, clock = 0, knocked = -9, thumped = -9;
+  function knock(dx: number, dy: number, now: number): void {
+    if (now - knocked < 0.34) return;
+    knocked = now;
+    camVX += dx * 49;
+    camVY += dy * 49;
+  }
+  let swing = 0;
+  let squash = 0, gulp = 0, hurt = 0, wobbleT = 0;
   let cx = 0, cy = 150, ex = 0, ey = 110;
   let lookX = 0, lookY = 0, blink = 0, nextBlink = 2;
   let faceState = '', faceT = 0;
@@ -264,10 +273,12 @@ export function createRenderer(): Renderer {
   // ---------------------------------------------------------------- sprite helpers
 
   function at(frame: number, x: number, y: number, s: number, rot = 0, zone: number = Z.tint, tint = 0, alpha = 1): void {
-    batch.spin(frame, x, y, rot, s, s, tint, M.plate, zone, 0, alpha);
+    SP[0] = x; SP[1] = y; SP[2] = rot; SP[3] = s; SP[4] = s; SP[5] = 0; SP[6] = alpha;
+    batch.go(frame, tint, M.plate, zone);
   }
   function art(frame: number, x: number, y: number, s: number, rot: number, sx = 1, alpha = 1): void {
-    batch.spin(frame, x, y, rot, s * sx, s, 0, M.color, 0, 0, alpha);
+    SP[0] = x; SP[1] = y; SP[2] = rot; SP[3] = s * sx; SP[4] = s; SP[5] = 0; SP[6] = alpha;
+    batch.go(frame, 0, M.color, 0);
   }
   function rect(x: number, y: number, w: number, h: number, tint: number, alpha = 1): void {
     // the wedge plate is a 20 by 20 square
@@ -306,7 +317,11 @@ export function createRenderer(): Renderer {
     calm = view.calm;
     const real = view.dt;
     squash = Math.max(0, squash - real * 5.5);
-    shake = Math.max(0, shake - real * 4);
+    for (let left = Math.min(real, 0.05); left > 0; left -= 0.004) {
+      const h = Math.min(left, 0.004);
+      camVX += (-324 * camX - 36 * camVX) * h; camVY += (-324 * camY - 36 * camVY) * h;
+      camX += camVX * h; camY += camVY * h;
+    }
     gulp = Math.max(0, gulp - real * 3);
     hurt = Math.max(0, hurt - real * 2);
     wobbleT = Math.max(0, wobbleT - real * 2);
@@ -315,9 +330,9 @@ export function createRenderer(): Renderer {
 
     for (let i = 0; i < 16 && i < sim.teeth.length; i++) {
       const t = sim.teeth[i];
-      const want = t.closed > 0 ? 0 : 34 + t.raise * 16;
-      // down in 60 ms, back up in 200
-      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 250);
+      const want = t.closed > 0 ? 0 : 34 + t.raise * 9;
+      // down in 60 ms, back up nearly as fast: a slow retreat drags its dark outline over every tooth it passes
+      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 900);
     }
 
     for (let i = 0; i < FLAVOUR_IDS.length; i++) {
@@ -427,7 +442,8 @@ export function createRenderer(): Renderer {
     if (f.data === 1) at(F.rays, x, y, (def.r + 8) / 22, now * 0.7, Z.tint, T_MINT);
     if (!list) { at(F.disc, x, y, def.r / 10, a, Z.tint, def.cls === 'hazard' ? T_PAPER : T_GOLD); return; }
     const dmg = clamp(def.hp - f.hp, 0, list.length - 1);
-    art(list[dmg], x, y, s, a);
+    SP[0] = x; SP[1] = y; SP[2] = a; SP[3] = SP[4] = s; SP[5] = 0; SP[6] = 1;
+    batch.go(list[dmg], 0, M.color, 0);
   }
 
   function world(sim: Sim, view: View): number {
@@ -452,7 +468,7 @@ export function createRenderer(): Renderer {
         const g = (t.raise - 0.45) / 0.55;
         batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
       }
-      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise);
+      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm ? 0.12 : 0.3));
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
     }
@@ -484,7 +500,8 @@ export function createRenderer(): Renderer {
     // everything that flies about flies behind the tongue: it is never allowed to hide you
     for (let i = 0; i < pn; i++) {
       const k = plife[i] / pmax[i];
-      batch.spin(pframe[i], px[i], py[i], prot[i], psize[i] * Math.min(1, k * 3), psize[i] * Math.min(1, k * 3), ptint[i], M.plate, Z.tint, 0, 1);
+      SP[0] = px[i]; SP[1] = py[i]; SP[2] = prot[i]; SP[3] = SP[4] = psize[i] * (k > 0.3333 ? 1 : k * 3); SP[5] = 0; SP[6] = 1;
+      batch.go(pframe[i], ptint[i], M.plate, Z.tint);
     }
     // the banner lives above the throat and behind the tongue
     const w = words[0];
@@ -538,7 +555,9 @@ export function createRenderer(): Renderer {
       // it comes towards you as it lifts, and trembles just before it drops
       const lift = t.closed > 0 ? 0 : t.raise;
       const jig = lift > 0.7 && !view.calm ? Math.sin(now * 70 + i * 2) * 1.3 : 0;
-      toothSprite(frame, t.x + t.nx * o + jig, t.y + t.ny * o, t.nx, t.ny, (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13), t.gold ? Z.gold : Z.tooth, 0);
+// the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
+      const far = Math.max(o + 19, 53), near = o - 19, mid = (far + near) / 2, long = (far - near) / 38, wide = (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13);
+      batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, t.gold ? Z.gold : Z.tooth, 0, 1);
     }
     face(sim, view);
     for (const p of pops) {
@@ -642,6 +661,7 @@ export function createRenderer(): Renderer {
     // ---- build both buffers
     const T = sim.tongue, a = view.alpha;
     const gx = T.px + (T.x - T.px) * a, gy = T.py + (T.y - T.py) * a;
+    swing += (clamp((Math.sqrt(T.vx * T.vx + T.vy * T.vy) - 160) / 360, 0, 1) - swing) * Math.min(1, view.dt * (T.vx * T.vx + T.vy * T.vy > 160000 ? 30 : 2.2));
     const k1 = Math.min(1, view.dt * 11), k2 = Math.min(1, view.dt * 22);
     cx += (gx * 0.2 - cx) * k1;
     cy += (212 + (gy - 212) * 0.4 - cy) * k1;
@@ -655,7 +675,7 @@ export function createRenderer(): Renderer {
     upperGum(mesh, LIP_BASE, LIP_K);
     lips(mesh, LIP_BASE, LIP_K, 16, squash * 4);
     const flesh1 = mesh.k;
-    tongue(mesh, gx, gy, cx, cy, ex, ey, T.swell, Math.max(squash * 0.4, wobbleT * 0.3), 0.3 + wobbleT + rush * 0.5, view.calm ? 0 : view.now, 0);
+    tongue(mesh, gx, gy, cx, cy, ex, ey, T.swell, Math.max(squash * 0.4, wobbleT * 0.3), 0.3 + wobbleT + rush * 0.5, view.calm ? 0 : view.now, 0, swing);
 
     batch.n = 0;
     const under = world(sim, view);
@@ -665,10 +685,10 @@ export function createRenderer(): Renderer {
 
     // ---- draw
     const dpr = q.scale, s = cam.s;
-    const sh = view.calm ? 0 : shake;
+    const sh = view.calm ? 0 : 1;
     const sq = squash * (view.calm ? 0.4 : 1);
     const kx = s * (1 + sq * 0.03), ky = s * (1 - sq * 0.04);
-    const vx = cam.cx + Math.sin(view.now * 71) * sh * 5 * s, vy = cam.cy + Math.cos(view.now * 57) * sh * 5 * s + (-30 * s + 30 * ky);
+    const vx = cam.cx + camX * sh * s, vy = cam.cy + camY * sh * s + (-30 * s + 30 * ky);
     const hw = cam.w / 2, hh = cam.h / 2;
     gl.viewport(0, 0, canvas.width, canvas.height);
 
@@ -738,7 +758,7 @@ export function createRenderer(): Renderer {
     gl.uniform3f(u.uInk, C_INK[0], C_INK[1], C_INK[2]);
     gl.uniform3fv(u.uPal, press.pal);
     const ty0 = cam.h - (cam.cy + THROAT_Y * cam.s);
-    const reach = Math.hypot(Math.max(cam.cx, cam.w - cam.cx), Math.max(ty0, cam.h - ty0)) + 60;
+    const reach = Math.sqrt((Math.max(cam.cx, cam.w - cam.cx)) * (Math.max(cam.cx, cam.w - cam.cx)) + (Math.max(ty0, cam.h - ty0)) * (Math.max(ty0, cam.h - ty0))) + 60;
     gl.uniform4f(u.uFlood, cam.cx, ty0, press.wave < 0 ? 0 : press.wave * reach, 46);
   }
   function drawMesh(from: number, count: number, kx: number, ky: number, vx: number, vy: number, hw: number, hh: number, sim: Sim): void {
@@ -770,11 +790,17 @@ export function createRenderer(): Renderer {
 
   function event(e: SimEvent, sim: Sim, view: View): void {
     calm = view.calm;
+    clock = view.now;
     const v = e.x, y = e.y;
     switch (e.type) {
       case 'slam':
-        squash = 1;
-        shake = e.b === 0 || e.s === 'full' ? 1 : 0.5;
+        // a ripple of single teeth is not a slam of the whole head, and two slams on top of each other are one
+        if (e.a < 5 || view.now - thumped < 0.34) squash = Math.max(squash, 0.16);
+        else {
+          squash = 1;
+          thumped = view.now;
+          knock(0, e.s === 'full' ? 6 : 4, view.now);
+        }
         for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
         break;
       case 'chew':
@@ -813,14 +839,14 @@ export function createRenderer(): Renderer {
         gulp = 1;
         break;
       case 'gag':
-        gulp = 1; wobbleT = 1; shake = 1;
+        gulp = 1; wobbleT = 1; knock(0, -6, view.now);
         burst(F.drip, 0, THROAT_Y, 8, 200, 0.6, 0.9, 500, T_SPIT);
         break;
       case 'clear':
         burst(F.puff, 0, THROAT_Y, 4, 60, 0.4, 0.8, 0, T_PAPER);
         break;
       case 'hurt':
-        hurt = 1; wobbleT = 1; shake = 1;
+        hurt = 1; wobbleT = 1; knock(e.x > 0 ? -7 : 7, 3, view.now);
         spawn(F.burst, v, y, 0, 0, 0.28, 1.6, 0, T_PAPER);
         burst(F.star5, v, y, 6, 200, 0.6, 1, 100, T_MINT);
         break;
@@ -834,7 +860,7 @@ export function createRenderer(): Renderer {
         burst(F.paperbit, v, y, 12, 260, 0.9, 1.3, 600, T_PAPER);
         break;
       case 'boom':
-        shake = 1;
+        knock(v < 0 ? 8 : -8, y < 0 ? 5 : -5, view.now);
         spawn(F.burst, v, y, 0, 0, 0.3, 3, 0, T_ORANGE);
         burst(F.puff, v, y, 10, 140, 0.7, 1.1, -30, T_DARK);
         break;
@@ -860,7 +886,7 @@ export function createRenderer(): Renderer {
       case 'burp':
         say('BURP', -1, T_MINT, 50, 5);
         burst(F.puff, 0, 130, 14, 230, 0.9, 1.3, -40, T_GREEN);
-        shake = 1;
+        knock(0, 9, view.now);
         break;
       case 'course':
         say(e.s, -1, T_MINT, 30, 3);
@@ -869,7 +895,7 @@ export function createRenderer(): Renderer {
         burst(F.spark, v, y, 10, 160, 0.6, 1, 0, T_MINT);
         break;
       case 'death':
-        hurt = 1; shake = 1;
+        hurt = 1; knock(0, 9, view.now);
         for (const w of words) w.t = 9;
         burst(F.star5, v, y, 10, 160, 0.9, 1.1, 100, T_MINT);
         break;
@@ -886,7 +912,7 @@ export function createRenderer(): Renderer {
       faceT = e.a || 1;
       if (faceState === 'soot') sooty = faceT;
       else if (faceState === 'freeze') frozen = faceT;
-      else if (faceState === 'slap') { shake = 1; burst(F.star5, -120, -280, 8, 200, 0.6, 1.2, 0, T_MINT); }
+      else if (faceState === 'slap') { knock(9, 0, clock); burst(F.star5, -120, -280, 8, 200, 0.6, 1.2, 0, T_MINT); }
       else if (faceState === 'sneeze') { squash = 1; burst(F.drip, 0, -270, 20, 340, 0.6, 0.8, 500, T_SPIT); }
     } else if (s.startsWith('fx:')) {
       fxName = s.slice(3);
@@ -934,7 +960,7 @@ export function createRenderer(): Renderer {
       for (const w of words) w.t = 9;
       for (const p of pops) p.t = 9;
       off.fill(34);
-      squash = shake = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
+      squash = camX = camY = camVX = camVY = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
       faceState = fxName = '';
       faceT = fxT = sooty = fridge = frozen = 0;
       flav.fill(0);

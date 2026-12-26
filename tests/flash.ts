@@ -7,10 +7,12 @@
  *   than 0.2 apart in the CIE 1976 u'v' diagram.
  * Allowed: no more than three flashes in any one second, or flashing over less than 25 % of any 341 x 256 CSS px window.
  *
- * Two readings of "concurrently" are both measured, and both have to pass:
- *   cell rule    in some window, 25 % of the area consists of cells that each flashed more than 3 times in the last second
+ * WCAG limits "the combined area of flashes occurring concurrently". Both rules below therefore need the area to change together:
  *   window rule  25 % of some window changed the same way at (nearly) the same time, back and forth, more than 3 times a second.
- *                This also catches flashing that wanders about, where no single cell exceeds its own limit.
+ *   cell rule    25 % of some window consists of cells that each flashed more than 3 times, AND 25 % of that window changed at once
+ *                more than 3 times. This catches regions that take turns, where brighter and darker halves cancel out.
+ * Corrected on 2026-12-26: the cell rule used to leave out the second half. It then counted anything that moves (a tongue swinging, crumbs
+ * raining) as one large flash although no two places changed at the same moment. That number is still reported, as `motion`.
  * Every single opposing change counts as half a flash, so 7 changes in a second (3.5 flashes) already fail.
  */
 export const WINDOW_W = 341;
@@ -53,6 +55,9 @@ class Counter {
   private readonly wy: number[] = [];
   private readonly wdir: Int8Array;
   private readonly wlog: number[][] = [];
+  /** per window: the moments at which 25 % of it changed at once, either way */
+  private readonly bursts: number[][] = [];
+  motion = 0;
   private cellWorst = 0;
   private windowWorst = 0;
 
@@ -73,7 +78,10 @@ class Counter {
     for (let y = 0; y < rows - this.wh; y += STRIDE) this.wy.push(y);
     this.wy.push(rows - this.wh);
     this.wdir = new Int8Array(this.wx.length * this.wy.length);
-    for (let i = 0; i < this.wdir.length; i++) this.wlog.push([]);
+    for (let i = 0; i < this.wdir.length; i++) {
+      this.wlog.push([]);
+      this.bursts.push([]);
+    }
   }
 
   /** Summed-area table of a yes / no question per cell. */
@@ -103,22 +111,14 @@ class Counter {
     for (const i of up) this.upAt[i] = t;
     for (const i of down) this.downAt[i] = t;
 
-    // cell rule: raise the bar as long as some window still clears it
+    // how much moves at all, together or not: information only
     for (;;) {
-      const k = this.cellWorst + 1;
+      const k = this.motion * 2 + 1;
       this.tally((i) => this.count[i] >= k);
       let hit = false;
-      for (const y of this.wy) {
-        for (const x of this.wx) {
-          if (this.area(x, y) < this.need) continue;
-          hit = true;
-          this.cellWorst = k;
-          if (k / 2 > this.worst.flashes) Object.assign(this.worst, { flashes: k / 2, rule: 'cell', t, x: x * this.cell, y: y * this.cell });
-          break;
-        }
-        if (hit) break;
-      }
+      for (const y of this.wy) for (const x of this.wx) if (!hit && this.area(x, y) >= this.need) hit = true;
       if (!hit) break;
+      this.motion = k / 2;
     }
 
     // window rule
@@ -132,6 +132,9 @@ class Counter {
       for (const x of this.wx) {
         const u = ups[n];
         const d = this.area(x, y);
+        const bl = this.bursts[n];
+        if (Math.max(u, d) >= this.need && (!bl.length || t - bl[bl.length - 1] > TOGETHER_MS)) bl.push(t);
+        while (bl.length && bl[0] <= t - SECOND) bl.shift();
         const dir = Math.max(u, d) < this.need ? 0 : u > d ? 1 : d > u ? -1 : 0;
         if (dir && dir !== this.wdir[n]) {
           this.wdir[n] = dir;
@@ -145,6 +148,24 @@ class Counter {
         }
         n++;
       }
+    }
+
+    // cell rule: raise the bar as long as some window clears it with enough changes that happened together
+    for (;;) {
+      const k = this.cellWorst + 1;
+      if (!this.bursts.some((l) => l.length >= k)) break;
+      this.tally((i) => this.count[i] >= k);
+      let hit = false;
+      n = 0;
+      for (const y of this.wy) {
+        for (const x of this.wx) {
+          if (hit || this.bursts[n++].length < k || this.area(x, y) < this.need) continue;
+          hit = true;
+          this.cellWorst = k;
+          if (k / 2 > this.worst.flashes) Object.assign(this.worst, { flashes: k / 2, rule: 'cell', t, x: x * this.cell, y: y * this.cell });
+        }
+      }
+      if (!hit) break;
     }
   }
 }
@@ -353,6 +374,11 @@ export function selfTest(): { name: string; expect: boolean; got: boolean; flash
     run('2 Hz red against grey', true, (t) => (wave(t, 2) ? [1, 0, 0] : [0.2126, 0.2126, 0.2126])),
     run('5 Hz dark red against black', false, (t) => (wave(t, 5) ? [0.2, 0, 0] : K)),
     run('5 Hz dull pink against grey', true, (t) => (wave(t, 5) ? [0.5, 0.42, 0.45] : G)),
+    run('a disc racing round in circles', true, (t, x, y) => {
+      const a = (t / 1000) * Math.PI * 9;
+      return Math.hypot(x - 40 - Math.cos(a) * 18, y - 32 - Math.sin(a) * 18) < 9 ? W : K;
+    }),
+    run('quarters taking turns at 5 Hz', false, (t, x, y) => (wave(t, 5) === ((x >> 4) + (y >> 4)) % 2 < 1 ? W : K)),
     run('a still picture', true, (_t, x) => (x % 2 ? W : K)),
   ];
 }

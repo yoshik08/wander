@@ -1,4 +1,5 @@
 /** Ordinary dinner. */
+import { GOLD } from './palette.ts';
 import type { Picture } from './index.ts';
 import { INK } from './palette.ts';
 import * as I from './inks.ts';
@@ -483,8 +484,9 @@ export const QUIET: Picture[] = [
     body(g, ell(9, -8.6, 2.3, 2.3), I.CREAM, undefined, undefined, 0.7);
   }), 0.92, 0, 0.8),
 
+  // one flat tone: a swarm of these passes over every pixel, and a light rim with a dark middle would flicker
   { id: 'crumb', box: 11, states: 1, edge: 'gold', draw: (g) => {
-    body(g, sh('-5,-1.6* -1.8,-5.4 3.4,-4.6* 6,-0.6 4.4,4* -0.6,5.8 -4.8,3.4*', 0.2), I.TAN, I.BROWN, () => flat(g, sh('-5,-2* -1.8,-6 3.4,-5* 0,-1.4*', 0), I.BUTTER), 0.9);
+    body(g, sh('-5,-1.6* -1.8,-5.4 3.4,-4.6* 6,-0.6 4.4,4* -0.6,5.8 -4.8,3.4*', 0.2), GOLD, GOLD, () => flat(g, sh('0.6,0.4* 2.6,-0.2 3,2.4* 0.8,2.8', 0), I.TAN), 0.4);
   } },
 ];
 

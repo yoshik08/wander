@@ -94,7 +94,7 @@ void main() {
   vec2 dir = p - C;
   float dist = length(dir);
   if (uWave.y > 0.01) p += dir / dist * uWave.y * sin((dist - uWave.z) * 0.055) * exp(-abs(dist - uWave.z) * 0.012);
-  if (uWave.w > 0.0) p += vec2(sin(p.y * 0.085 + uTime.x * 7.0), cos(p.x * 0.07 + uTime.x * 5.0) * 0.5) * uWave.w;
+  if (uWave.w > 0.0) p += vec2(sin(p.y * 0.085 + uTime.x * 2.2), cos(p.x * 0.07 + uTime.x * 1.7) * 0.5) * uWave.w;
   vec2 q = (p - uRect.xy) * uRect.zw;
   vec4 m = texture(uMap, q);
   vec2 mis = uMis.xy;
@@ -119,8 +119,9 @@ void main() {
         k.g = max(k.g, clamp((w - e) * 9.0, 0.0, 1.0) * step(150.0 + 40.0 * hash(id + 3.0), dist));
       }
       if (uFxB.z > 0.0) {
-        float n = a * 13.0;
-        float id = floor(n) + floor(uTime.y * 12.0) * 7.0;
+        // the lines sweep round instead of being redrawn at random: redrawing them twelve times a second is a strobe
+        float n = (a / 6.2832 + uTime.x * 0.011) * 82.0;
+        float id = mod(floor(n), 82.0);
         float on = step(0.52, hash(id));
         float near = 215.0 + 120.0 * hash(id + 1.0);
         float w = clamp((dist - near) * 0.0024, 0.0, 0.42) * on * uFxB.z;
@@ -142,7 +143,7 @@ void main() {
     }
     if (uFxA.w > 0.0) {
       float r = floor(p.y / 13.0);
-      float y = p.y / 13.0 - r - 0.5 + 0.3 * sin(p.x * 0.11 + r * 2.1 + floor(uTime.y * 12.0) * 2.4) * hash(r);
+      float y = p.y / 13.0 - r - 0.5 + 0.3 * sin(p.x * 0.11 + r * 2.1 + uTime.x * 2.2) * hash(r);
       float w = (0.05 + 0.13 * k.g) * uFxA.w * smoothstep(0.2, 0.6, hash(r + floor(p.x / 74.0 + r * 0.37)));
       k.g = max(k.g, clamp((w - abs(y)) * uPx * 9.0, 0.0, 1.0));
     }
@@ -336,7 +337,8 @@ void main() {
     float wob = 0.45 * sin(vQ.w * 0.13) + 0.35 * sin(vQ.w * 0.31 + 1.0);
     float side = vQ.x / vQ.z;
     float ink = 2.7 + wob + 0.9 * side;
-    if (in_ < -2.0) { o = vec4(uPal[${Z.paper * 3}], 1.0) * a; return; }
+    // the light rim is for finding it when it rests; swung about, light next to dark would flicker
+    if (in_ < -2.0) { o = vec4(mix(uPal[${Z.paper * 3}], uInk, amt), 1.0) * a; return; }
     k.r = clamp((ink - 1.6 - in_) / aa + 0.5, 0.0, 1.0);
     float u = side;
     // underside in dots, a wet edge of light on the other side

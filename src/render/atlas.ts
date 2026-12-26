@@ -159,6 +159,8 @@ export class Atlas {
 
 export const FLOATS = 12;
 /** Instanced quads. Layers are ranges of one array. */
+/** x, y, rot, scale x, scale y, shade, alpha of the next sprite. Arguments would box every one of them on the heap. */
+export const SP = new Float64Array(7);
 export class Batch {
   readonly max: number;
   readonly data: Float32Array;
@@ -184,6 +186,29 @@ export class Batch {
     w[o + 3] = d * hh;
     w[o + 4] = x + a * ox + c * oy;
     w[o + 5] = y + b * ox + d * oy;
+    w[o + 6] = f[q];
+    w[o + 7] = f[q + 1];
+    w[o + 8] = f[q + 2];
+    w[o + 9] = f[q + 3];
+    this.u[o + 10] = tint;
+    this.u[o + 11] = (mode | (zone << 8) | ((p < 0 ? 0 : p > 1 ? 255 : p * 255) << 16) | (((alpha > 1 ? 255 : alpha * 255) | 0) << 24)) >>> 0;
+  }
+  /** the sprite waiting in `SP`, rotated and scaled */
+  go(frame: number, tint: number, mode: number, zone: number): void {
+    const alpha = SP[6];
+    if (this.n >= this.max || frame === 0 || alpha <= 0.003) return;
+    const o = this.n++ * FLOATS;
+    const q = frame * 8;
+    const f = this.f, w = this.data;
+    const hw = f[q + 4], hh = f[q + 5], ox = f[q + 6], oy = f[q + 7];
+    const co = Math.cos(SP[2]), si = Math.sin(SP[2]);
+    const a = co * SP[3], b = si * SP[3], c = -si * SP[4], d = co * SP[4], p = SP[5];
+    w[o] = a * hw;
+    w[o + 1] = b * hw;
+    w[o + 2] = c * hh;
+    w[o + 3] = d * hh;
+    w[o + 4] = SP[0] + a * ox + c * oy;
+    w[o + 5] = SP[1] + b * ox + d * oy;
     w[o + 6] = f[q];
     w[o + 7] = f[q + 1];
     w[o + 8] = f[q + 2];

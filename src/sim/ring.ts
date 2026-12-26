@@ -82,3 +82,15 @@ export function ringK(x: number, y: number, scale: number): number {
   const ey = (sy - RING_YC) / RING_B;
   return Math.sqrt((sx / RING_A) * (sx / RING_A) + ey * ey);
 }
+
+/** ringK for something with a position; the answer goes into `RK[0]`, because returning a fraction allocates one */
+export const RK = new Float64Array(1);
+export function ringOf(f: { x: number; y: number }, scale: Float64Array): void {
+  const sx = f.x / scale[0];
+  const sy = (f.y - RING_CY) / scale[0] + RING_CY;
+  if (sy >= RING_YC) RK[0] = Math.abs(sx) / RING_A;
+  else {
+    const ey = (sy - RING_YC) / RING_B;
+    RK[0] = Math.sqrt((sx / RING_A) * (sx / RING_A) + ey * ey);
+  }
+}

@@ -174,6 +174,8 @@ export function begin(seed: number): boolean {
 // ------------------------------------------------------------------ flashing
 
 export interface FlashResult {
+  /** strict count of any movement, for information */
+  motion: number;
   frames: number;
   general: { flashes: number; rule: string; t: number; x: number; y: number; scene: string };
   red: { flashes: number; rule: string; t: number; x: number; y: number; scene: string };
@@ -291,7 +293,7 @@ export async function flashRun(fx: string[], seed: number, sabotage = false): Pr
     begin(seed);
     await play(0.6);
   }
-  return { frames: n, general: best.general, red: best.red, sheet: sheetOf ? sheet(sheetOf, grid.cols, grid.rows) : '', cell };
+  return { frames: n, motion: meter.general.motion, general: best.general, red: best.red, sheet: sheetOf ? sheet(sheetOf, grid.cols, grid.rows) : '', cell };
 }
 
 function sheet(frames: Uint8Array[], cols: number, rows: number): string {
