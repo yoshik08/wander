@@ -21,10 +21,10 @@ interface Brain {
   timing: number; // error in feeling the beat, seconds
 }
 const BRAINS: Record<Exclude<BotName, 'random'>, Brain> = {
-  novice: { react: 0.4, noise: 21, speed: 460, margin: 0.14, slip: 0.7, carry: 1, bell: false, golden: false, refuse: false, hazard: 0.4, stuff: 0.5, timing: 0.32 },
-  cautious: { react: 0.2, noise: 9, speed: 760, margin: 0.36, slip: 0.07, carry: 1, bell: false, golden: false, refuse: true, hazard: 0.85, stuff: 0, timing: 0.13 },
-  greedy: { react: 0.2, noise: 9, speed: 760, margin: -0.02, slip: 0.12, carry: 4, bell: true, golden: true, refuse: false, hazard: 0.85, stuff: 1, timing: 0.13 },
-  skilled: { react: 0.1, noise: 5, speed: 1300, margin: 0.16, slip: 0.02, carry: 2, bell: true, golden: true, refuse: false, hazard: 0.97, stuff: 0.6, timing: 0.06 },
+  novice: { react: 0.4, noise: 21, speed: 460, margin: 0.14, slip: 0.85, carry: 1, bell: false, golden: false, refuse: false, hazard: 0.4, stuff: 0.5, timing: 0.32 },
+  cautious: { react: 0.2, noise: 9, speed: 760, margin: 0.36, slip: 0.1, carry: 1, bell: false, golden: false, refuse: true, hazard: 0.85, stuff: 0, timing: 0.13 },
+  greedy: { react: 0.2, noise: 9, speed: 760, margin: -0.02, slip: 0.16, carry: 4, bell: true, golden: true, refuse: false, hazard: 0.85, stuff: 1, timing: 0.13 },
+  skilled: { react: 0.1, noise: 5, speed: 1300, margin: 0.16, slip: 0.045, carry: 2, bell: true, golden: true, refuse: false, hazard: 0.97, stuff: 0.6, timing: 0.06 },
 };
 
 export class Bot {

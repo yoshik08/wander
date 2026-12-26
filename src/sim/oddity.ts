@@ -21,6 +21,8 @@ export interface Oddity {
   seat?(s: Sim, f: Food, t: Tooth): void;
   slam?(s: Sim, slam: Slam, loaded: number): void;
   crush?(s: Sim, f: Food, t: Tooth, mouthful: number): void;
+  /** food was pushed into the gap where a tooth is missing; return true if it was dealt with */
+  gap?(s: Sim, f: Food, t: Tooth): boolean;
   /** return true if the food was dealt with */
   swallow?(s: Sim, f: Food): boolean;
   spit?(s: Sim, f: Food): void;
@@ -40,7 +42,7 @@ export interface Oddity {
 }
 export type HookName = Exclude<keyof Oddity, 'id' | 'init'>;
 const NAMES: HookName[] = [
-  'mods', 'step', 'bar', 'plan', 'serve', 'act', 'lick', 'crumb', 'golden', 'seat', 'slam', 'crush', 'swallow', 'spit', 'gag', 'hurt',
+  'mods', 'step', 'bar', 'plan', 'serve', 'act', 'lick', 'crumb', 'golden', 'seat', 'slam', 'crush', 'gap', 'swallow', 'spit', 'gag', 'hurt',
   'shave', 'boom', 'toothLost', 'flavour', 'ring', 'burp', 'calm', 'prop', 'dying',
 ];
 

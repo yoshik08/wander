@@ -157,3 +157,15 @@ See section 10 for the frozen interfaces. An owner edits only its own folder; ev
 | `src/ui/`, `index.html`, `public/` | DOM screens, HUD, codex, settings, service worker, manifest | UI |
 | `src/save/` | versioned save, migration, unlock bookkeeping | UI |
 | `scripts/`, `tests/` | bots, verify, captures, end-to-end tests | harness |
+
+## 10. Frozen interfaces
+
+- `src/contracts.ts`: `Renderer`, `AudioEngine`, `Ui`, `View`, `Camera`, `Quality`, `SaveData`, `RunSummary`, `UiActions`.
+- `src/sim/sim.ts`: `Sim` is constructed per run, advanced with `step(input)` at 120 Hz, and read directly by renderer, audio and UI. Nobody outside `src/sim` writes to it.
+- `src/sim/types.ts`: `SimEvent`. Events are pooled; consumers copy what they need. They are the only signal from sim to presentation.
+- `src/sim/oddity.ts`: `Oddity` hooks. Content plugs in here; the sim never knows what is behind a hook.
+- Content talks to presentation through `odd` events with a string: `face:<state>` (a = seconds), `fx:<name>` (a = seconds or strength), `caption:<TEXT>`, and through
+  props, whose `kind` is also the id of their picture in `src/art`.
+- `src/art/index.ts`: `ART` (every picture by id, drawn in world units), `drawPicture()` for the codex. The renderer bakes `ART` into its atlas.
+- `src/art/palette.ts`: all colours. No other file invents a colour for the arena.
+- Discoveries: 34 secrets, 14 recipes, 8 pairings. Nine mouths, sixteen habits, thirteen flavours.

@@ -60,6 +60,8 @@ export interface Tongue {
   fdx: number;
   fdy: number;
   home: number;
+  /** a flick pressed just before the food arrived still counts */
+  buf: number;
   outside: boolean;
   heat: number;
 }
@@ -76,6 +78,10 @@ export interface SimOptions {
   month?: number;
   hour?: number;
   runs?: number;
+  /** title screen: an idle mouth, nothing served, nothing bites */
+  attract?: boolean;
+  /** small facts content carried over from the previous run */
+  carry?: Readonly<Record<string, string | number>>;
 }
 
 export interface RunStats {
@@ -131,7 +137,7 @@ export class Sim {
 
   readonly tongue: Tongue = {
     x: HOME_X, y: HOME_Y, px: HOME_X, py: HOME_Y, vx: 0, vy: 0, head: -Math.PI / 2, swell: 0, inv: 0, stun: 0,
-    fast: 0, fdx: 0, fdy: -1, home: 0, outside: false, heat: 0,
+    fast: 0, fdx: 0, fdy: -1, home: 0, buf: 0, outside: false, heat: 0,
   };
   readonly foods: Food[] = [];
   foodHi = 0;
@@ -158,6 +164,8 @@ export class Sim {
     hurts: 0, rings: 0, flavours: 0, recipes: 0, swallowed: 0,
   };
   readonly eaten: Record<string, number> = {};
+  /** facts content wants remembered for the next run */
+  readonly carryOut: Record<string, string | number> = {};
   readonly events: SimEvent[] = [];
   eventCount = 0;
 
@@ -168,7 +176,7 @@ export class Sim {
   private uid = 1;
   private pendT = 0;
   private pendMask = 0;
-  private spawnAcc = 0;
+  private spawnAcc = 0.9;
   private lastSpawnBeat = -1;
   private loudGap = 0;
   private lipUsed = false;
@@ -201,8 +209,13 @@ export class Sim {
     this.recompute();
     if (this.habits.includes('gold')) this.gildTooth();
     this.setupCourse(1);
-    this.planBar(0);
-    this.planBar(4);
+    if (opts.attract) {
+      this.phase = 'calm';
+      this.phaseEnd = Infinity;
+    } else {
+      this.planBar(0);
+      this.planBar(4);
+    }
     this.hooks = buildHooks(this);
   }
 
@@ -398,7 +411,7 @@ export class Sim {
     const fancy = n <= 1 ? 0 : Math.min(0.2 + n * 0.1, 0.65);
     if (this.barInCourse < 1 || roll > fancy) {
       this.addSlam(end, FULL, g, 0, bonus);
-      if (this.mods.double || (n > 2 && r.chance(Math.min(0.6, (n - 2) * 0.14)))) this.addSlam(b + 2, FULL, this.groupSeq++, 5, bonus);
+      if (this.mods.double || (n > 1 && r.chance(Math.min(0.75, (n - 1) * 0.15)))) this.addSlam(b + 2, FULL, this.groupSeq++, 5, bonus);
     } else {
       const kinds = n < 3 ? 1 : n < 4 ? 2 : 4;
       const k = r.int(kinds);
@@ -698,7 +711,7 @@ export class Sim {
   }
   private cleanSwallow(): void {
     if (!this.lumps.length) return;
-    if (++this.cleanSwallows >= 5) {
+    if (++this.cleanSwallows >= 4) {
       this.cleanSwallows = 0;
       this.unlodge(false);
     }
@@ -837,6 +850,7 @@ export class Sim {
     g.py = g.y;
     if (g.inv > 0) g.inv -= dt;
     if (this.cough > 0) this.cough -= dt;
+    if (g.buf > 0) g.buf -= dt;
     let tx = Math.max(REACH.x0, Math.min(REACH.x1, input.tx));
     let ty = Math.max(REACH.y0, Math.min(REACH.y1, input.ty));
     if (input.act) {
@@ -853,6 +867,9 @@ export class Sim {
         dx = Math.cos(g.head);
         dy = Math.sin(g.head);
       }
+      if (!this.carried.length) g.buf = 0.1;
+      g.fdx = dx;
+      g.fdy = dy;
       this.toss(dx, dy, 760);
       g.fast = 0;
       g.home = 0.14;
@@ -1085,7 +1102,7 @@ export class Sim {
       this.kill(f);
       return true;
     }
-    if (f.state === 'enter' || g.stun > 0 || g.home > 0) return false;
+    if (f.state === 'enter' || g.stun > 0 || (g.home > 0 && g.buf <= 0)) return false;
     if (f.def.cls === 'drop') {
       // flavour drops do not stick: you knock them about
       const d = Math.hypot(dx, dy) || 1;
@@ -1110,6 +1127,10 @@ export class Sim {
     this.carried.push(i);
     this.emit('lick', f.x, f.y, this.carried.length, i, f.def.id);
     for (const o of this.hooks.lick) o.lick!(this, f);
+    if (g.buf > 0) {
+      g.buf = 0;
+      this.toss(g.fdx, g.fdy, 760);
+    }
     return true;
   }
 
@@ -1205,9 +1226,18 @@ export class Sim {
         best = t;
       }
     }
-    if (!best) return false;
-    this.seat(f, best);
-    return true;
+    if (best) {
+      this.seat(f, best);
+      return true;
+    }
+    if (this.hooks.gap.length) {
+      const t = this.teeth[this.nearestTooth(f.x, f.y)];
+      if (!t.alive) {
+        const v = (f.x - t.x) * t.nx + (f.y - t.y) * t.ny;
+        if (v > -14) for (const o of this.hooks.gap) if (o.gap!(this, f, t)) return true;
+      }
+    }
+    return false;
   }
   seat(f: Food, t: Tooth): void {
     const i = this.foods.indexOf(f);
@@ -1369,7 +1399,7 @@ export class Sim {
     // a course swells as it goes on
     const n = this.course;
     const grow = Math.min(1, this.barInCourse / 14);
-    let perBar = (1.25 + Math.min(n - 1, 8) * 0.13 + grow * (0.4 + n * 0.05)) * this.mods.spawn;
+    let perBar = (1.25 + Math.min(n - 1, 8) * 0.13 + grow * (0.35 + n * 0.04)) * this.mods.spawn;
     if (this.bar < 2) perBar = 1;
     if (this.phase === 'rush') perBar = 0;
     if (this.freeCount() < 2) perBar *= 1.45;
@@ -1417,6 +1447,11 @@ export class Sim {
     else {
       this.repeatFood = r.pick(c.food);
       this.repeatLeft = r.int(3);
+      // somebody always brings something of their own
+      if (n > 1 && r.chance(0.13)) {
+        this.serve(r.pick(r.pick(COURSES).food));
+        return;
+      }
     }
     this.serve(this.repeatFood);
   }
@@ -1480,7 +1515,7 @@ export class Sim {
       }
       this.startRush();
     }
-    const want = Math.min(196, (this.host.bpm + (this.course - 1) * 5.5 + Math.min(this.bar, 90) * 0.25) * this.mods.tempo);
+    const want = Math.min(204, (this.host.bpm + (this.course - 1) * 7 + Math.min(this.bar, 90) * 0.32) * this.mods.tempo);
     this.bpm += (want - this.bpm) * 0.5;
     this.emit('bar', 0, 0, this.bar, this.bpm);
     for (const o of this.hooks.bar) o.bar!(this);

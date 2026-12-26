@@ -85,8 +85,18 @@ export interface HostDef {
   mods?: Partial<Mods>;
 }
 
+const only = (...keep: number[]): number[] => Array.from({ length: 16 }, (_, i) => i).filter((i) => !keep.includes(i));
+
 export const HOSTS: HostDef[] = [
   { id: 'dennis', name: 'Dennis', line: 'Has never once chewed thirty times.', hint: '', bpm: 122, gone: [], toothHp: 3 },
+  { id: 'nan', name: 'Nan', line: 'Those are not her teeth.', hint: 'Lose some. Lose some more.', bpm: 108, gone: [3, 6, 9, 12], toothHp: 2, mods: { grav: 0.88, score: 1.3 } },
+  { id: 'baby', name: 'The Baby', line: 'Four teeth and a plan.', hint: 'Drink up.', bpm: 100, gone: only(6, 7, 8, 9), toothHp: 9, mods: { grav: 0.62, spawn: 0.72, score: 2.2 } },
+  { id: 'shark', name: 'Craig', line: 'A shark. He grows them back.', hint: 'Stay for the fifth course.', bpm: 138, gone: [], toothHp: 1, mods: { score: 1.5 } },
+  { id: 'count', name: 'The Count', line: 'Two good teeth and an allergy.', hint: 'Breath nobody would sit next to.', bpm: 118, gone: [], toothHp: 3, mods: { score: 1.2 } },
+  { id: 'horse', name: 'Gerald', line: 'A horse. Chews sideways, like all of them.', hint: 'Good for the eyes. Good for him.', bpm: 104, gone: [], toothHp: 5, mods: { score: 1.3 } },
+  { id: 'dentist', name: 'The Dentist', line: 'All gold. All his own work.', hint: 'Money. A lot of it.', bpm: 128, gone: [], toothHp: 1, mods: { score: 0.55 } },
+  { id: 'hen', name: 'Margaret', line: 'Rarer than you were told.', hint: 'Which came first?', bpm: 132, gone: only(7, 8), toothHp: 99, mods: { score: 3.2, spawn: 0.7, grav: 0.72 } },
+  { id: 'snail', name: 'Snail', line: 'Fourteen thousand teeth. No hurry.', hint: 'Know everything. Nearly.', bpm: 92, gone: [], toothHp: 6, mods: { grav: 0.55, speed: 0.8, score: 1.8 } },
 ];
 export function hostById(id: string): HostDef {
   return HOSTS.find((h) => h.id === id) ?? HOSTS[0];
