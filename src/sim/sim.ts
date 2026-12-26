@@ -59,6 +59,10 @@ export interface Tongue {
   fast: number;
   fdx: number;
   fdy: number;
+  /** seconds since that peak */
+  fage: number;
+  /** false right after picking something up, until the tongue has slowed down once: arriving fast must not throw */
+  armed: boolean;
   home: number;
   /** a flick pressed just before the food arrived still counts */
   buf: number;
@@ -132,12 +136,14 @@ export class Sim {
   barChews = 0;
   group = -1;
   groupCount = 0;
+  /** what the last finished food paid, before rounding */
+  lastPts = 0;
   private groupSeq = 1;
   crumbRun = 0;
 
   readonly tongue: Tongue = {
     x: HOME_X, y: HOME_Y, px: HOME_X, py: HOME_Y, vx: 0, vy: 0, head: -Math.PI / 2, swell: 0, inv: 0, stun: 0,
-    fast: 0, fdx: 0, fdy: -1, home: 0, buf: 0, outside: false, heat: 0,
+    fast: 0, fdx: 0, fdy: -1, fage: 0, armed: true, home: 0, buf: 0, outside: false, heat: 0,
   };
   readonly foods: Food[] = [];
   foodHi = 0;
@@ -217,6 +223,7 @@ export class Sim {
       this.planBar(4);
     }
     this.hooks = buildHooks(this);
+    if (this.hooks.mods.length) this.recompute();
   }
 
   // ------------------------------------------------------------------ helpers
@@ -579,6 +586,7 @@ export class Sim {
     if (t.gold) pts *= 5;
     if (f.returned) pts *= 0.5;
     this.addScore(pts);
+    this.lastPts = pts;
     this.appetite++;
     this.stats.crushed++;
     this.eaten[d.id] = (this.eaten[d.id] ?? 0) + 1;
@@ -917,19 +925,25 @@ export class Sim {
       const ha = lead > 7 ? Math.atan2(ty - g.y, tx - g.x) : Math.atan2(g.vy, g.vx);
       g.head += angleDiff(ha, g.head) * Math.min(1, dt * 22);
     }
-    // a throw is a fast swipe that suddenly stops
+    // a throw is a fast swipe that suddenly stops: hold on to the peak for a moment, the tongue itself needs time to brake
+    if (!g.armed && sp < 340) {
+      g.armed = true;
+      g.fast = sp;
+    }
     if (sp >= g.fast) {
       g.fast = sp;
+      g.fage = 0;
       if (sp > 1) {
         g.fdx = g.vx / sp;
         g.fdy = g.vy / sp;
       }
     } else {
-      if (g.fast > 760 && sp < g.fast * 0.42 && this.carried.length) {
+      g.fage += dt;
+      if (g.armed && g.fast > 820 && sp < g.fast * 0.42 && this.carried.length) {
         this.toss(g.fdx, g.fdy, Math.min(900, Math.max(520, g.fast * 0.7)));
         g.fast = 0;
       }
-      g.fast *= Math.exp(-dt / 0.09);
+      if (g.fage > 0.09) g.fast *= Math.exp(-dt / 0.05);
     }
     // where is it, relative to danger
     const k = ringK(g.x, g.y, this.ring);
@@ -1125,6 +1139,7 @@ export class Sim {
     f.t = 0;
     f.hold = 0;
     this.carried.push(i);
+    g.armed = false;
     this.emit('lick', f.x, f.y, this.carried.length, i, f.def.id);
     for (const o of this.hooks.lick) o.lick!(this, f);
     if (g.buf > 0) {
@@ -1264,9 +1279,10 @@ export class Sim {
       this.addScore(pts);
     }
     this.emit('spit', f.x, f.y, Math.round(pts), 0, d.id);
-    for (const o of this.hooks.spit) o.spit!(this, f);
+    let gone = false;
+    for (const o of this.hooks.spit) if (o.spit!(this, f)) gone = true;
     // perfectly good food comes straight back. He saw that.
-    if (d.cls === 'food' && this.backQ.length < 8) this.backQ.push({ id: d.id, beat: this.beat + this.rng.range(3, 6) });
+    if (d.cls === 'food' && !gone && this.backQ.length < 8) this.backQ.push({ id: d.id, beat: this.beat + this.rng.range(3, 6) });
     if (f.alive) this.kill(f);
   }
 

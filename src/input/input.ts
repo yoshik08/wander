@@ -83,6 +83,7 @@ export class Input {
     this.touchId = -1;
   };
   private goHome(): void {
+    this.kvx = this.kvy = 0;
     this.out.tx = HOME_X;
     this.out.ty = HOME_Y;
   }

@@ -6,6 +6,29 @@ import { STEP } from '../sim/types.ts';
 import type { Game } from './game.ts';
 
 export function installDebug(game: Game, renderer: Renderer, audio: AudioEngine): void {
+  const poke = (what: string, arg: string): boolean => {
+    const s = game.sim;
+    switch (what) {
+      case 'flavour': s.addFlavour(arg as FlavourId); return true;
+      case 'rush': s.startRush(); return true;
+      case 'bell': s.appetite = s.quota; return true;
+      case 'serve': return !!s.serve(arg);
+      case 'gag': (s as any).lodge(arg || 'potato'); return true;
+      case 'hurt': s.hurt('bite', '4'); return true;
+      case 'die': s.die('bite', '4'); return true;
+      case 'habit': s.takeHabit(arg); return true;
+      case 'course': (s as any).setupCourse(Number(arg)); return true;
+      case 'odd': s.emit('odd', 0, 0, 1, 0, arg); return true;
+      case 'chaos': {
+        (s as any).setupCourse(9);
+        for (const f of (arg || 'hot,metal').split(',')) if (f in FLAVOURS) s.addFlavour(f as FlavourId);
+        s.phase = 'course';
+        s.startRush();
+        return true;
+      }
+    }
+    return false;
+  };
   const api = {
     version: 1,
     get sim() {
@@ -20,6 +43,9 @@ export function installDebug(game: Game, renderer: Renderer, audio: AudioEngine)
     get summary() {
       return game.summary;
     },
+    get calm() {
+      return game.view.calm;
+    },
     get uiBlocking() {
       return (game as any).ui.blocking as boolean;
     },
@@ -33,27 +59,9 @@ export function installDebug(game: Game, renderer: Renderer, audio: AudioEngine)
     },
     restartMs: (): number => game.lastRestartMs,
     trigger(what: string, arg = ''): boolean {
-      const s = game.sim;
-      switch (what) {
-        case 'flavour': s.addFlavour(arg as FlavourId); return true;
-        case 'rush': s.startRush(); return true;
-        case 'bell': s.appetite = s.quota; return true;
-        case 'serve': return !!s.serve(arg);
-        case 'gag': (s as any).lodge(arg || 'potato'); return true;
-        case 'hurt': s.hurt('bite', '4'); return true;
-        case 'die': s.die('bite', '4'); return true;
-        case 'habit': s.takeHabit(arg); return true;
-        case 'course': (s as any).setupCourse(Number(arg)); return true;
-        case 'odd': s.emit('odd', 0, 0, 1, 0, arg); return true;
-        case 'chaos': {
-          (s as any).setupCourse(9);
-          for (const f of (arg || 'hot,metal').split(',')) if (f in FLAVOURS) s.addFlavour(f as FlavourId);
-          s.phase = 'course';
-          s.startRush();
-          return true;
-        }
-      }
-      return false;
+      const ok = poke(what, arg);
+      game.flushEvents();
+      return ok;
     },
     /** unkillable, for soak tests of the presentation. Never used to reach content. */
     immortal(on: boolean): void {

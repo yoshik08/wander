@@ -342,7 +342,13 @@ export class Game {
     if (this.view.mode === 'dead') return;
     const s = this.sim;
     s.step(this.input.sample(STEP));
+    this.flushEvents();
+  }
+  /** Hand everything the sim has just said to whoever listens. */
+  flushEvents(): void {
+    const s = this.sim;
     for (let e = 0; e < s.eventCount; e++) this.onEvent(s.events[e]);
+    s.eventCount = 0;
   }
 
   private onEvent(e: SimEvent): void {

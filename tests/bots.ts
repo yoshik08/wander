@@ -71,7 +71,8 @@ export class Bot {
       this.gx += r.range(-1, 1) * this.b.noise;
       this.gy += r.range(-1, 1) * this.b.noise;
     }
-    let speed = this.b.speed;
+    // moving cargo at full tilt and stopping dead would throw it, and these players know that
+    let speed = s.carried.length ? Math.min(this.b.speed, 780) : this.b.speed;
     if (this.flick > 0) {
       this.flick -= dt;
       speed = 1500;
