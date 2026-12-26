@@ -10,7 +10,7 @@
 - Simulation step p95 about 0.4 ms at peak chaos. 7 draw calls, 2 full-screen passes. About 17 KB of short-lived numbers per frame, under 256 bytes per simulation step.
 - Audio peak about 0.7 before the clipper. Restart: first step of the new run a few ms after the press.
 - Worst flashes in any second, limit 3: 3 or fewer on both screens, calm mode included.
-- Bots, median run and score: random 16 s / 160, novice 74 s / 7.5k, cautious 172 s / 27k, greedy 105 s / 95k, skilled 262 s / 630k. No death cause above 40 %.
+- Bots, median run and score: random 16 s / 200, novice 76 s / 7.7k, cautious 172 s / 30k, greedy 100 s / 81k, skilled 230 s / 620k. No death cause above 40 %.
 
 ## Checks that were wrong and got corrected (thresholds unchanged unless noted)
 - `tests/flash.ts`: counted any movement as one big flash; now the area has to change together, as WCAG says. Counted one event as several; changes within 50 ms are one

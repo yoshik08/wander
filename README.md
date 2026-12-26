@@ -17,7 +17,7 @@ Lick food. Wipe it on teeth. Be elsewhere when they shut.
 
 ![On a phone: a quiet start, a rush, and the calm after it](docs/screenshots/phone.png)
 
-White edges hurt. Orange spikes mean those teeth are about to shut. Gold is dinner. Whatever you swallow changes the rules. `Esc` pauses, `M` mutes.
+White edges hurt. Teeth that turn lime and grow orange spikes are about to shut. Gold is dinner. Whatever you swallow changes the rules. `Esc` pauses, `M` mutes.
 
 The game moves and flashes a lot. The title screen has a Calm switch.
 
