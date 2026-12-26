@@ -1,0 +1,14 @@
+[
+{"id":"upgrade_to","text":"Get phone {n} to level {next milestone}"},
+{"id":"buy_levels","text":"Buy {10 to 30} upgrades"},
+{"id":"sell","text":"Sell {what it sells in 45 s} of phone {n}"},
+{"id":"tap","text":"Tap floors 40 times"},
+{"id":"hype","text":"Light the fuse"},
+{"id":"unlock","text":"Unlock phone {next}"},
+{"id":"poke","text":"Annoy {broski on duty} 3 times"},
+{"id":"catch","text":"Catch {1 or 2} walk-ins"},
+{"id":"crate","text":"Open a crate"},
+{"id":"staff","text":"Fill an empty slot"},
+{"id":"jackpot","text":"Hit a jackpot sale"},
+{"id":"earn","text":"Earn {60 s of income}"}
+]

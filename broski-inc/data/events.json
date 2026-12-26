@@ -1,0 +1,14 @@
+[
+{"id":"power_cut","title":"Power cut","rule":"Room goes dark, only eyes visible. Tap the fuse box 10 times.","pays":"45 s","fallback":"if ignored: 15 s"},
+{"id":"steve_call","title":"Steve Jobless is calling","rule":"'Make it thinner?' [YES] newest floor x2 for 45 s. [NO] 40 s now.","pays":"40 s","fallback":"auto: NO"},
+{"id":"group_order","title":"Group order","rule":"Tap the marked floor 20 times in 10 s.","pays":"75 s","fallback":"partial pays in proportion"},
+{"id":"spill","title":"Coffee incident","rule":"Gary spilled it. Tap 3 puddles.","pays":"50 s","fallback":"if ignored: 15 s"},
+{"id":"mystery_box","title":"Mystery box","rule":"[OPEN] random 20 to 120 s. [SHAKE IT] a sure 60 s.","pays":"60 s","fallback":"auto: SHAKE IT"},
+{"id":"parade","title":"Parade outside","rule":"12 s of free hype. The fuse is not used up.","pays":"hype","fallback":"plays by itself"},
+{"id":"rival","title":"Rival shop opened","rule":"[PRANK] 60% 100 s, 40% 20 s. [SEND COXINHA] a sure 55 s.","pays":"60 s","fallback":"auto: SEND COXINHA"},
+{"id":"capy_nap","title":"Capybara nap","rule":"One is asleep on a floor. Don't tap that floor for 10 s: 90 s. Wake it: 30 s and it looks at you.","pays":"90 s","fallback":"works by itself"},
+{"id":"viral","title":"Someone is filming","rule":"Pick 1 of 3 broskis on duty. Their floor earns x3 for 30 s.","pays":"x3 floor","fallback":"auto: random"},
+{"id":"inspector","title":"Shoe inspection","rule":"One of three broskis has no shoes. Tap the right one: 70 s. Wrong one: 25 s and a gasp.","pays":"70 s","fallback":"auto: 25 s"},
+{"id":"coconuts","title":"Wrong delivery","rule":"300 coconuts arrived. [SELL] 60 s. [KEEP] next crate has 1 extra card.","pays":"60 s","fallback":"auto: SELL"},
+{"id":"resign","title":"Someone resigns","rule":"A broski walks to the door. Tap 5 times to talk them out of it.","pays":"60 s","fallback":"if ignored they forget why they left and come back: 15 s"}
+]

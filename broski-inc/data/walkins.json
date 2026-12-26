@@ -1,0 +1,8 @@
+[
+{"id":"pigeon","name":"Pigeon courier","weight":30,"income_s":10,"note":"flies across, drops a parcel"},
+{"id":"tourist","name":"Lost tourist","weight":25,"income_s":12,"note":"walks in, map upside down, pays for directions"},
+{"id":"influencer","name":"Influencer","weight":15,"income_s":0,"note":"the floor she passes earns x2 for 20 s"},
+{"id":"cart","name":"Coxinha cart","weight":15,"income_s":0,"note":"adds 25 to the fuse"},
+{"id":"thief","name":"Shoplifter","weight":10,"income_s":25,"note":"three taps to catch. if he escapes nothing is lost, he leaves a note: 'bro the door was open'"},
+{"id":"goldcapy","name":"Golden capybara","weight":5,"income_s":60,"note":"walks very slowly. also gives one common_1h crate"}
+]

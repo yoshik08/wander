@@ -1,0 +1,9 @@
+.godot/
+build/
+shots/
+tools/local.env
+android/build/
+*.keystore
+*.jks
+secrets/
+__pycache__/
