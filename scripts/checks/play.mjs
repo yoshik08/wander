@@ -491,6 +491,7 @@ export async function phone({ browser, url, report }) {
       return [f === 1 && c.x > 15, `${f} flick, tongue still at ${num(c.x, 0)}`, '1, held by the first finger'];
     });
     await step('a swipe that stops throws what the tongue carries', async () => {
+      await steps(p, 90); // the step before leaves the tongue out to one side: let it come home first, or it misses the food
       await p.evaluate(() => {
         const s = __GAME_DEBUG__.sim;
         __KIT__.inside(() => {
@@ -510,7 +511,8 @@ export async function phone({ browser, url, report }) {
       await steps(p, 50);
       await touch('touchEnd');
       const t = (await p.evaluate(() => __GAME_DEBUG__.sim.stats.tosses)) - n;
-      return [got === 1 && t >= 1, `${got} carried, ${t} thrown`, '1 and 1'];
+      const why = await p.evaluate(() => { const d = __GAME_DEBUG__, s = d.sim, g = s.tongue; return `${d.mode} ${s.phase} stun ${g.stun.toFixed(2)} tip ${g.x | 0}/${g.y | 0} flavours ${s.active.map((f) => f.id)} food ${s.foods.filter((f) => f.alive).map((f) => `${f.def.id}:${f.state}@${f.x | 0}/${f.y | 0}`)}`; });
+      return [got === 1 && t >= 1, `${got} carried, ${t} thrown${got === 1 && t >= 1 ? '' : ` (${why})`}`, '1 and 1'];
     });
     await step('pause button and resume', async () => {
       const b = p.getByRole('button', { name: /pause/i }).filter({ visible: true }).first();

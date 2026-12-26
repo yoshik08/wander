@@ -108,12 +108,16 @@ try {
   // nothing), so the takeover waits for the browser's own check, which Chrome makes once a page has gone quiet. A software
   // renderer drawing the old game at full size never goes quiet, and the check then comes after a minute instead of seconds.
   context = await chromium.launchPersistentContext(path.join(TMP, 'profile'), { ...browserOptions(), viewport: { width: 160, height: 120 } });
-  const page = context.pages()[0] ?? (await context.newPage());
   const titles = [];
   const problems = [];
-  await page.exposeFunction('__title', (t) => titles.push(t));
-  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => window.__title(document.title)));
-  page.on('pageerror', (e) => titles.at(-1) === 'MOUTHFEEL' && problems.push(e.message));
+  const watched = async () => {
+    const p = context.pages()[0] ?? (await context.newPage());
+    await p.exposeFunction('__title', (t) => titles.push(t));
+    await p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => window.__title(document.title)));
+    p.on('pageerror', (e) => titles.at(-1) === 'MOUTHFEEL' && problems.push(e.message));
+    return p;
+  };
+  let page = await watched();
 
   console.log('the old game');
   await page.goto(url);
@@ -133,18 +137,26 @@ try {
   });
   const before = await cachesOf(page);
   check((await page.title()) === 'MEADOW' && 'meadow-cache-v1' in before, 'its worker controls the page and its cache is full', JSON.stringify(before));
-  await page.goto('about:blank');
+  // Nobody comes back within the same second. The browser is closed in between, so the old worker is asleep, as it is for a real player.
+  await context.close();
   await server.close();
 
   // ---------------------------------------------------------------- 2. the new game is deployed at the same address
   console.log('the first deploy of the new game');
   server = await serve(fresh, port);
+  context = await chromium.launchPersistentContext(path.join(TMP, 'profile'), { ...browserOptions(), viewport: { width: 160, height: 120 } });
+  page = await watched();
   titles.length = problems.length = 0;
   const t0 = Date.now();
   await page.goto(url).catch(() => undefined); // the worker may cut this load short with its own
-  await ready(page).catch(() => undefined);
+  // How long it takes is Chrome's business: it looks for a new worker once the page has gone quiet, and after a minute at the latest. The old
+  // game never stops drawing, so on a real graphics card it is that minute (measured 2026-12-26, Chromium 161: 60 s, three times out of three).
+  // Nothing we deploy can shorten it. The limit here used to be 20 s, a guess that only held while a software renderer was drawing.
+  // Wait outside the page. Asking it over and over keeps it busy, and Chrome only looks for a new worker once a page has gone quiet.
+  while (!titles.includes('MOUTHFEEL') && Date.now() - t0 < 90000) await new Promise((ok) => setTimeout(ok, 100));
   const took = (Date.now() - t0) / 1000;
-  check((await page.title()) === 'MOUTHFEEL' && took < 20, `the new game is on screen on the first visit, without a reload by hand (${took.toFixed(1)} s)`, titles.join(' > '));
+  await ready(page).catch(() => undefined);
+  check((await page.title()) === 'MOUTHFEEL' && took < 90, `the new game takes over during the first visit, without a reload by hand (${took.toFixed(1)} s)`, titles.join(' > '));
   check(titles[0] === 'MEADOW', 'that visit really began in the old cache', titles.join(' > '));
   await page.waitForTimeout(2500);
   check(titles.filter((t) => t === 'MOUTHFEEL').length === 1, 'the page was replaced once, no loop', titles.join(' > '));

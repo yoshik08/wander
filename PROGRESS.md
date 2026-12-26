@@ -12,17 +12,21 @@
 - Simulation step p95 0.7 ms. Garbage: 237 bytes per step (limit 256), about 9 KB per frame (limit 24 KB).
 - Restart, press to first step: desktop 12 ms, phone layout 27 ms (medians, limit 100).
 - Audio peak 0.68 before the clipper.
-- Flashes per second, limit 3: phone 2.0, calm mode 2.0 to 3.0, desktop up to 3.0. Inside the limit, with little to spare on desktop.
+- Flashes per second, limit 3: see the last `.verify/report.json`; readings vary by about half a flash between runs, so aim for 2.5 or less.
 - Bots, median: random 14 s, beginner 89 s, cautious 144 s, greedy 107 s, skilled 249 s. No cause of death above 40 % overall.
 
 ## Found and fixed on 2026-12-26
 - The flash check only ever looked at one run. Other runs and later rushes reached 6.5 a second on desktop. It now covers four more runs with
-  late rushes. Fixed by: food settles instead of trembling, half the crumbs at double value, leftovers burst into crumbs at the bell, hatching
+  late rushes. Fixed by: food settles instead of trembling, about a third of the crumbs at three times the value, leftovers burst into crumbs at the bell, hatching
   that stays on the paper, softer slams and a tempo ceiling during a rush, teeth that open over 200 ms.
 - The checks served dinner without end and built heaps no player can meet. They now use the game's own limits (`MAX_LOOSE`, `RUSH_LOOSE`).
 - Long GARLIC or FIZZ could fill the mouth with 160 pieces that never came down. Loose food now goes stale after 7 seconds.
 - `npm run verify` could not start a browser on Windows (the browser path was set too late).
 - An early version made a run take its first step inside the key press. That only flattered the restart number, so it is gone.
+
+- The takeover from MEADOW takes up to a minute on a real graphics card: Chrome only looks for a new worker once the page is quiet or a minute
+  has passed, and the old game never stops drawing. It happens by itself during the first visit. The test allowed 20 s, a guess; now 90 s.
+- The swipe test started before the tongue was home again, which only showed on a fast machine.
 
 ## Not measured yet
 Frame rate on a real phone, how it feels on touch, how it sounds.

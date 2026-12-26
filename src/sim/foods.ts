@@ -95,7 +95,7 @@ const F: FoodDef[] = [
   { id: 'banger', name: 'Cherry bomb', cls: 'hazard', r: 14, hp: 1, pts: 5, fuse: 9, inside: 'blast', note: 'Not a cherry. Out, out, out.' },
   { id: 'tooth', name: 'His own tooth', cls: 'hazard', r: 12, hp: 2, pts: 5, inside: 'prick', note: 'It is happening.' },
   // ---- small change -----------------------------------------------------------
-  { id: 'crumb', name: 'Crumb', cls: 'crumb', r: 5.5, hp: 1, pts: 14, safe: true, weight: 1, note: 'Rush money.' },
+  { id: 'crumb', name: 'Crumb', cls: 'crumb', r: 5.5, hp: 1, pts: 20, safe: true, weight: 1, note: 'Rush money.' },
   { id: 'golden', name: 'Golden crumb', cls: 'crumb', r: 10, hp: 1, pts: 120, safe: true, note: 'Always on the wrong side of the teeth.' },
   { id: 'drop', name: 'Flavour', cls: 'drop', r: 11, hp: 1, pts: 0, safe: true, weight: 0.8, note: '' },
 ];

@@ -1459,7 +1459,7 @@ export class Sim {
     if (this.phase === 'rush') {
       // Steady rain over the whole width, however fast the music is. Crumbs per second is a flash limit, not a taste: every gold crumb that
       // crosses the dark mouth is a flicker for what lies behind it, and 34 a second lit up every spot 2.7 times a second on their own.
-      this.crumbAcc += Math.min(11 + this.course * 0.7, 17) * (30 / this.bpm);
+      this.crumbAcc += Math.min(9 + this.course * 0.4, 12) * (30 / this.bpm);
       while (this.crumbAcc >= 1) {
         this.crumbAcc--;
         const x = this.rng.range(-96, 96);

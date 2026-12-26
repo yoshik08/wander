@@ -91,7 +91,8 @@ export function createRenderer(): Renderer {
   // The camera is knocked once in a direction and settles without swinging back: rattling the picture ten times a second is a strobe along every dark edge.
   let camX = 0, camY = 0, camVX = 0, camVY = 0, clock = 0, knocked = -9, thumped = -9;
   function knock(dx: number, dy: number, now: number): void {
-    if (now - knocked < 0.34) return;
+    // out and back is one flash over the whole picture, so this has to leave room for everything else that moves
+    if (now - knocked < 0.9) return;
     knocked = now;
     camVX += dx * 49;
     camVY += dy * 49;
