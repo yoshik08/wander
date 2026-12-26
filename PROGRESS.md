@@ -1,19 +1,20 @@
 # Progress
 
 ## Done
-- MEADOW archived on `meadow`, removed from here.
-- Concept chosen (`DESIGN.md`), pure simulation, five bots, save system, input for four devices, game loop, debug hook, deploy workflow.
+- MEADOW archived on `meadow`. Concept, pure simulation, bots, renderer, art, sound, menus, save, service worker takeover, nine mouths, all hidden content with tests.
+- First cold critique (originality 5, chaos/calm 4, polish 4, phone 3, readability 2) and its fixes: tongue above every effect, one banner at a time, white bite warning,
+  legible labels.
 
-## In progress
-- Renderer, art, audio, UI shell, hidden content, verify harness (parallel tracks).
+## Early push
+`main` was pushed at the owner's request so they could test, BEFORE `npm run verify` passed. Everything from here on goes through the full check again.
+
+## Known problems (from the first full verify run, software renderer)
+- Flash check fails: 6 flashes in a second in the rush, calm mode included (limit 3).
+- Phone restart: 118 ms median, 341 ms worst (limit 100). Part of it may be software drawing.
+- About 62 KB of garbage per frame at peak chaos.
+- Not measured yet: frame rate on a real GPU or phone, how it feels on touch, how it sounds.
 
 ## Next
-- Integrate, first fresh-eyes critique, first push to `main`.
-
-## Known problems
-- None recorded yet.
-
-## Handover note
-The parallel tracks were stopped part-way and saved here unfinished. State: `src/render` has engine, shaders, meshes and shapes but `index.ts` is still the 2D stub;
-`src/art` lacks heads, props and odd pictures; `src/audio` has instruments, song and scheduler but `index.ts` is still a stub; `src/ui` has the panels but almost no CSS;
-`src/sim/content` has the plug-ins but no tests; `scripts/verify.mjs` is a skeleton with one check. Finish them with Sonnet subagents, two at a time (owner's request: keep usage low).
+1. Fix the three above, pass `npm run verify`, push.
+2. Second critique, extra juice round, third critique, screenshots for the README.
+Owner's request: keep usage low, Sonnet subagents only, few at a time.
