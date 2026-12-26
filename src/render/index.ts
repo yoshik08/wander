@@ -12,12 +12,12 @@ import { faceJobs, MAP, paintFace } from './face.ts';
 import { C_GOLD, C_INK, C_PAPER, FLAV_TINT, mix, pack, P_INK, Press, rgb, type Wash } from './inks.ts';
 import { FACE_FS, FACE_VS, M, MESH_FS, MESH_VS, PAPER_FS, PAPER_VS, SPRITE_FS, SPRITE_VS, Z } from './shaders.ts';
 import { flesh, floor, lips, Mesh, MESH_STRIDE, pose, tongue, tip, tx, ty, upperGum } from './mesh.ts';
-import { INK, MINT, PAPER, WHITE } from '../art/palette.ts';
+import { INK, MINT, ALARM, PAPER } from '../art/palette.ts';
 
 const PMAX = 1400;
 const LIP_BASE = 56, LIP_K = 0.72;
 const T_MINT = pack(rgb(MINT)), T_PAPER = pack(rgb(PAPER)), T_INK = pack(rgb(INK)), T_GOLD = pack(C_GOLD);
-const T_WHITE = pack(rgb(WHITE));
+const T_ALARM = pack(rgb(ALARM));
 const T_GREEN = pack(rgb('#8cc152')), T_AQUA = pack(rgb('#63c7e8')), T_ORANGE = pack(rgb('#f08a24')), T_MEAT = pack(rgb('#a5603c')), T_LILAC = pack(rgb('#b28fe0'));
 const T_SPIT = pack(mix(C_PAPER, rgb('#63c7e8'), 0.45)), T_DARK = pack(mix(C_INK, rgb(MINT), 0.2));
 const CRUMBS = [T_GOLD, T_ORANGE, T_MEAT, T_GREEN];
@@ -483,10 +483,11 @@ export function createRenderer(): Renderer {
       const s = t.w / TOOTH_W[t.kind];
       if (!t.alive) { at(F.socket, t.x, t.y, s, Math.atan2(-t.nx, t.ny), Z.gum); continue; }
       const v = (i ^ (i >> 2)) & 1;
-      if (t.raise > 0.06 && t.closed <= 0) {
-        // a countdown: the spikes start small a whole beat ahead and are full size when it bites
-        const g = t.raise * t.raise * 0.9 + t.raise * 0.1;
-        batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
+      // the same six tenths of a second of notice at every tempo
+      const g = t.closed > 0 ? 0 : 1 - ((t.next - sim.beat) * 60) / (sim.bpm * 0.6);
+      if (g > 0.04) {
+        const z = 0.62 + g * 0.5;
+        batch.put(F.maw, t.x, t.y, t.ny * z * s, -t.nx * z * s, t.nx * z, t.ny * z, T_ALARM, M.plate, Z.tint, 0, 1);
       }
       toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * 0.12);
       const dmg = sim.host.toothHp - t.hp;
@@ -521,18 +522,6 @@ export function createRenderer(): Renderer {
     if (offers) for (let i = 0; i < sim.props.length; i++) {
       const p = sim.props[i];
       if (p.alive && p.kind === 'mint') offer(p.s, p.x < 0 ? -65 : 65, p.y - 32);
-    }
-    // the banner lives above the throat and behind the tongue
-    const w = words[0];
-    if (w.t <= 1.05 && !offers) {
-      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
-      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
-      if (full > 230) size *= 230 / full;
-      let x = -Math.min(230, full) / 2;
-      const y = -112 + squash * 5;
-      const al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
-      x = str(modak, w.text, x, y, size, w.tint, al);
-      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
     }
     return batch.n;
   }
@@ -585,6 +574,18 @@ export function createRenderer(): Renderer {
       let x = clamp(p.x, -150, 150) - numWidth(p.n, size) / 2;
       const y = p.y - 14 - p.t * 40;
       num(p.n, x, y, size, p.tint, p.t > 0.6 ? (0.8 - p.t) * 5 : 1);
+    }
+    // the banner is printed on the moustache: dark, central, and nobody has to play there
+    const w = words[0];
+    if (w.t <= 1.05 ) {
+      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
+      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
+      if (full > 300) size *= 300 / full;
+      let x = -Math.min(300, full) / 2;
+      const y = -258 + squash * 14;
+      const al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
+      x = str(modak, w.text, x, y, size, w.tint, al);
+      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
     }
   }
 
@@ -646,17 +647,19 @@ export function createRenderer(): Renderer {
       str(bagel, WORD[a.id] ?? '', L + 31, y + 1, 14, T_PAPER);
       for (let k = 0; k < a.left && k < 14; k++) rect(L + 31 + k * 5, y + 5, 3, 6, T_MINT);
     }
-    // bottom: the bell fills up, the tongue runs hot
-    const W = Math.min(220, cam.w * 0.5), bx0 = cam.w / 2 - W / 2, by0 = cam.h - cam.bottom - 20;
-    const bell = sim.phase === 'rush' ? 1 : sim.phase !== 'course' ? 0 : clamp(sim.appetite / Math.max(1, sim.quota), 0, 1);
-    rect(bx0 - 2, by0 - 2, W + 4, 15, T_INK);
-    rect(bx0, by0, W * bell, 11, T_MINT);
-    str(bagel, bell >= 1 && sim.phase === 'course' ? 'RING IT' : 'BELL', bx0 + W + 8, by0 + 11, 14, T_PAPER);
-    at(F.bellicon, bx0 - 15, by0 + 2, 0.85, bell >= 1 ? Math.sin(view.now * 9) * 0.25 : 0, Z.tint, T_PAPER);
+    // the bell fills up at the top, clear of the thumb; heat sits under it
+    const bx0 = Math.max(L + 128, cam.w / 2 - 110), by0 = T0 + 8, W = Math.min(220, cam.w - cam.right - 62 - bx0 - 12);
+    const course = sim.phase === 'course';
+    const bell = sim.phase === 'rush' ? 1 : course ? clamp(sim.appetite / Math.max(1, sim.quota), 0, 1) : 0;
+    const full = bell >= 1 && course;
+    rect(bx0 - 3, by0 - 3, W + 6, 20, T_INK);
+    rect(bx0, by0, W * bell, 14, full ? T_GOLD : T_MINT);
+    at(F.bellicon, bx0 - 4, by0 + 7, 1.25, full ? Math.sin(view.now * 9) * 0.25 : 0, Z.tint, full ? T_GOLD : T_PAPER);
+    str(bagel, full ? 'RING THE BELL' : course ? 'NEXT BELL' : 'BELL', bx0 + 4, by0 + 31, 13, T_PAPER);
     if (sim.tongue.heat > 0.05) {
-      rect(bx0 - 2, by0 - 14, W + 4, 9, T_INK);
-      rect(bx0, by0 - 12, W * clamp(sim.tongue.heat, 0, 1), 5, T_PAPER);
-      at(F.flame, bx0 - 15, by0 - 15, 0.6, 0, Z.tint, T_ORANGE);
+      rect(bx0 - 3, by0 + 37, W + 6, 12, T_INK);
+      rect(bx0, by0 + 40, W * clamp(sim.tongue.heat, 0, 1), 6, T_ORANGE);
+      at(F.flame, bx0 - 4, by0 + 43, 0.7, 0, Z.tint, T_ORANGE);
     }
   }
 

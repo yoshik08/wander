@@ -4,6 +4,8 @@ import type { FlavourId } from '../sim/foods.ts';
 export const PINK = { base: '#ff3f7d', light: '#ff8fb0', dark: '#c21f59', deep: '#8a123f' };
 export const WHITE = '#fff6df';
 export const GOLD = '#ffc21f';
+/** the bite warning, and nothing else. Just short of a saturated red on purpose: those may not flash */
+export const ALARM = '#ff7f45';
 export const INK = '#1d1330';
 export const PAPER = '#f3e3c3';
 /** neutral type colour for things that are neither you, danger nor dinner */

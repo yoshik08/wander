@@ -143,7 +143,7 @@ ol, ul { list-style: none; }
 .plate { position: absolute; inset: 2px; display: flex; gap: 6px; justify-content: center; align-items: center; background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: rotate(-3deg); }
 .plate i { width: 6px; height: 18px; background: var(--ink); }
 
-.slips { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 46px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.slips { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 14px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 @media (min-aspect-ratio: 1/1) { .slips { left: calc(var(--sal) + 18px); right: auto; bottom: calc(var(--sab) + 18px); align-items: flex-start; } .slip { max-width: 27vw; } }
 .slip { max-width: min(86vw, 330px); padding: 6px 16px 8px; text-align: center; }
 .slip b { display: block; font: 400 17px/1.1 var(--head); }
