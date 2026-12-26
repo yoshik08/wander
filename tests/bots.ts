@@ -147,7 +147,7 @@ export class Bot {
       }
     }
     // a flavour he would rather not have: get under it and swat it out of the lips
-    if (b.refuse) {
+    if (b.refuse && !s.carried.length && this.quiet(s)) {
       for (let i = 0; i < s.foodHi; i++) {
         const f = s.foods[i];
         if (!f.alive || f.def.cls !== 'drop' || f.state === 'flying' || f.flavour === 'mint' || f.y > 130) continue;
@@ -208,6 +208,14 @@ export class Bot {
       return;
     }
     this.go(HOME_X, 20);
+  }
+  /** nothing raw is close to the throat */
+  private quiet(s: Sim): boolean {
+    for (let i = 0; i < s.foodHi; i++) {
+      const f = s.foods[i];
+      if (f.alive && f.state === 'free' && !f.def.safe && f.y > -60) return false;
+    }
+    return true;
   }
   private slamIn(s: Sim): number {
     let m = 9;
