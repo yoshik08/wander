@@ -1,5 +1,13 @@
 node_modules/
 dist/
+.verify/
+.captures/
+.pw-browsers/
+test-results/
+playwright-report/
+coverage/
 *.log
+*.heapsnapshot
+*.trace.zip
 .DS_Store
 Thumbs.db

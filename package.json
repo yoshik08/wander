@@ -1,17 +1,24 @@
 {
-  "name": "meadow",
+  "name": "mouthfeel",
   "private": true,
   "version": "1.0.0",
+  "description": "You are the tongue in a stranger's mouth, and he will not stop eating.",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5173",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 5173",
-    "test": "vitest run"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "bots": "node scripts/bots.mjs",
+    "verify": "node scripts/verify.mjs",
+    "capture": "node scripts/capture.mjs"
   },
   "devDependencies": {
-    "typescript": "^5.7.0",
-    "vite": "^6.0.0",
-    "vitest": "^3.0.0"
+    "@types/node": "^22.20.8",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
