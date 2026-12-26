@@ -380,7 +380,7 @@ export const HUNTS: Record<string, Hunt> = {
   P05: pairing('cheese', 'biscuit'),
   P06: pairing('steak', 'carrot', 'broccoli'),
   P07: pairing('milk', 'biscuit'),
-  P08: pairing('cheese', 'toast', 'grape'),
+  P08: pairing('cheese', 'toast'),
 };
 
 // ------------------------------------------------------------------ playing

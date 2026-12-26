@@ -96,7 +96,7 @@ export function createRenderer(): Renderer {
     camVX += dx * 49;
     camVY += dy * 49;
   }
-  let swing = 0;
+  let swing = 0, zoom = 1, offers = 0;
   let squash = 0, gulp = 0, hurt = 0, wobbleT = 0;
   let cx = 0, cy = 150, ex = 0, ey = 110;
   let lookX = 0, lookY = 0, blink = 0, nextBlink = 2;
@@ -330,7 +330,7 @@ export function createRenderer(): Renderer {
 
     for (let i = 0; i < 16 && i < sim.teeth.length; i++) {
       const t = sim.teeth[i];
-      const want = t.closed > 0 ? 0 : 34 + t.raise * 9;
+      const want = t.closed > 0 ? 0 : (sim.phase === 'calm' && view.mode === 'play' ? 46 : 34) + t.raise * 9;
       // down in 60 ms, back up nearly as fast: a slow retreat drags its dark outline over every tooth it passes
       off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 900);
     }
@@ -402,7 +402,7 @@ export function createRenderer(): Renderer {
         else if (id === 'garlic' && i < 6) spawn(F.stink, x, y, (rnd() - 0.5) * 20, -40, 1.8, 1, 0, T_GREEN);
         else if (id === 'gum' && i < 5) spawn(F.disc, x, y, 0, -20, 1.6, 0.8 + rnd(), 0, T_AQUA);
         else if (id === 'booze' && i < 5) spawn(F.bubble, x, y, (rnd() - 0.5) * 60, -30, 1.4, 0.8, 0, T_LILAC);
-        else if (id === 'hot' && i < 7) spawn(F.flame, x, 330 + rnd() * 90, 0, -80, 0.8, 0.9, 0, T_ORANGE);
+        else if (id === 'hot' && i < 7) spawn(F.flame, x, 285 + rnd() * 70, 0, -80, 0.8, 0.9, 0, T_ORANGE);
       }
       if (rush > 0.5) for (let k = 0; k < 2; k++) spawn(chunkF[k], (rnd() - 0.5) * 420, -330, (rnd() - 0.5) * 80, 260 + rnd() * 160, 0.8, 0.8, 500, CRUMBS[(rnd() * 4) | 0], 8);
     }
@@ -446,6 +446,17 @@ export function createRenderer(): Renderer {
     batch.go(list[dmg], 0, M.color, 0);
   }
 
+  /** what a mint does, on a solid card: this is the one thing in the game that has to be read */
+  function offer(id: string, x: number, bottom: number): void {
+    const n = habitName.get(id) ?? '', a = habitRule.get(id) ?? '', b = habitMore.get(id) ?? '';
+    const h = b ? 62 : 47, top = bottom - h;
+    rect(x - 63, top, 126, h, T_INK);
+    const wn = width(modak, n, 18), k = wn > 116 ? 18 * 116 / wn : 18;
+    str(modak, n, x - width(modak, n, k) / 2, top + 20, k, T_MINT);
+    str(bagel, a, x - width(bagel, a, 13) / 2, top + 36, 13, T_PAPER);
+    if (b) str(bagel, b, x - width(bagel, b, 13) / 2, top + 51, 13, T_PAPER);
+  }
+
   function world(sim: Sim, view: View): number {
     const now = view.now, alpha = view.alpha, teeth = sim.teeth;
     const throat = 1 + gulp * 0.14 * Math.sin(gulp * 12);
@@ -464,14 +475,16 @@ export function createRenderer(): Renderer {
       const s = t.w / TOOTH_W[t.kind];
       if (!t.alive) { at(F.socket, t.x, t.y, s, Math.atan2(-t.nx, t.ny), Z.gum); continue; }
       const v = (i ^ (i >> 2)) & 1;
-      if (t.raise > 0.45 && t.closed <= 0) {
-        const g = (t.raise - 0.45) / 0.55;
+      if (t.raise > 0.06 && t.closed <= 0) {
+        // a countdown: the spikes start small a whole beat ahead and are full size when it bites
+        const g = t.raise * t.raise * 0.9 + t.raise * 0.1;
         batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
       }
       toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm ? 0.12 : 0.3));
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
     }
+    offers = 0;
     for (let i = 0; i < sim.props.length; i++) {
       const p = sim.props[i];
       if (!p.alive) continue;
@@ -482,14 +495,8 @@ export function createRenderer(): Renderer {
       else if (p.kind === 'bell') at(F.bellicon, x, y + bob, 1.8, Math.sin(now * 9) * 0.25, Z.gold);
       else if (p.kind === 'golden') at(F.star5, x, y + bob, 1.6, now * 2, Z.gold);
       else if (p.kind === 'mint') { at(F.ringfat, x, y + bob, 0.55, 0, Z.tint, T_MINT); at(F.disc, x, y + bob, 1, 0, Z.tint, T_PAPER); }
-      if (p.kind === 'mint') {
-        const n = habitName.get(p.s), r = habitRule.get(p.s);
-        const off2 = p.x < 0 ? -18 : 18;
-        if (n) str(modak, n, x + off2 - width(modak, n, 19) / 2, y + p.r + 24, 19, T_MINT);
-        const r2 = habitMore.get(p.s);
-        if (r) str(bagel, r, x + off2 - width(bagel, r, 13) / 2, y + p.r + 41, 13, T_PAPER);
-        if (r2) str(bagel, r2, x + off2 - width(bagel, r2, 13) / 2, y + p.r + 56, 13, T_PAPER);
-      } else if ((p.kind === 'slip' || p.kind === 'bill') && p.s) {
+      if (p.kind === 'mint') offers++;
+      else if ((p.kind === 'slip' || p.kind === 'bill') && p.s) {
         str(bagel, p.s, clamp(x - width(bagel, p.s, 13) / 2, -170, 40), y - 4, 13, T_PAPER);
       }
     }
@@ -503,9 +510,13 @@ export function createRenderer(): Renderer {
       SP[0] = px[i]; SP[1] = py[i]; SP[2] = prot[i]; SP[3] = SP[4] = psize[i] * (k > 0.3333 ? 1 : k * 3); SP[5] = 0; SP[6] = 1;
       batch.go(pframe[i], ptint[i], M.plate, Z.tint);
     }
+    if (offers) for (let i = 0; i < sim.props.length; i++) {
+      const p = sim.props[i];
+      if (p.alive && p.kind === 'mint') offer(p.s, p.x < 0 ? -65 : 65, p.y - 32);
+    }
     // the banner lives above the throat and behind the tongue
     const w = words[0];
-    if (w.t <= 1.05) {
+    if (w.t <= 1.05 && !offers) {
       let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
       const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
       if (full > 230) size *= 230 / full;
@@ -687,7 +698,10 @@ export function createRenderer(): Renderer {
     const dpr = q.scale, s = cam.s;
     const sh = view.calm ? 0 : 1;
     const sq = squash * (view.calm ? 0.4 : 1);
-    const kx = s * (1 + sq * 0.03), ky = s * (1 - sq * 0.04);
+    // the rush leans in, the calm sits back
+    const near = view.calm || view.mode !== 'play' ? 1 : sim.phase === 'rush' ? 1.045 : sim.phase === 'calm' ? 0.94 : 1;
+    zoom += (near - zoom) * Math.min(1, view.dt * (near > zoom ? 5 : 2.2));
+    const kx = s * zoom * (1 + sq * 0.03), ky = s * zoom * (1 - sq * 0.04);
     const vx = cam.cx + camX * sh * s, vy = cam.cy + camY * sh * s + (-30 * s + 30 * ky);
     const hw = cam.w / 2, hh = cam.h / 2;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -960,7 +974,7 @@ export function createRenderer(): Renderer {
       for (const w of words) w.t = 9;
       for (const p of pops) p.t = 9;
       off.fill(34);
-      squash = camX = camY = camVX = camVY = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
+      zoom = 1; squash = camX = camY = camVX = camVY = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
       faceState = fxName = '';
       faceT = fxT = sooty = fridge = frozen = 0;
       flav.fill(0);

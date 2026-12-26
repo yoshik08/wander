@@ -4,6 +4,7 @@ import '../sim/content.ts';
 import { Sim, type SimOptions } from '../sim/sim.ts';
 import { STEP, type SimEvent } from '../sim/types.ts';
 import { hashSeed } from '../sim/rng.ts';
+import { HOME_X, HOME_Y } from '../sim/ring.ts';
 import { FLAVOURS, HABIT_BY_ID } from '../sim/rules.ts';
 import { SECRETS } from '../sim/secrets.ts';
 import { Input } from '../input/input.ts';
@@ -12,6 +13,7 @@ import { QualityGovernor } from './quality.ts';
 import { applyRun, hostName, noteDiscovery } from '../save/progress.ts';
 import { blankSave, persist } from '../save/save.ts';
 
+const NEUTRAL = { tx: HOME_X, ty: HOME_Y, act: false };
 /** Ignore presses for this long after dying, so a tap already on its way does not skip the verdict. */
 const DEATH_LOCK = 0.28;
 
@@ -154,7 +156,9 @@ export class Game {
     this.ui.show('play');
     this.audio.ui('start');
     // the run is under way before this press has even finished being handled, whatever the screen is busy with
-    this.stepOnce();
+    // (the first step always aims home, so a run depends on nothing but its seed and what the player does in it)
+    this.sim.step(NEUTRAL);
+    this.flushEvents();
     this.lastRestartMs = performance.now() - t0;
   }
   toTitle(): void {

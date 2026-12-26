@@ -74,7 +74,7 @@ All of it is implemented as plug-ins in `src/sim/content/` through the hooks in 
 | P05 | cheese + biscuit | After dinner |
 | P06 | steak + carrot + broccoli | Meat and two veg |
 | P07 | milk + biscuit | Bedtime |
-| P08 | cheese + toast + grape | Ploughman's |
+| P08 | cheese + toast | Ploughman's |
 
 A pairing pays its slam x3 and stamps the name.
 

@@ -1,3 +1,4 @@
+import { HOME_X, HOME_Y } from '../../src/sim/ring.ts';
 /** Plays a hunt in node: the earlier runs first, each handed on through the same code the game uses to save. */
 import '../../src/sim/content.ts';
 import { Sim } from '../../src/sim/sim.ts';
@@ -11,6 +12,7 @@ export interface Result { found: boolean; steps: number; why: string }
 function play(name: string, seed: number, save: SaveData, target: string): Result & { sim: Sim } {
   const h = HUNTS[name];
   const sim = new Sim({ ...optionsFor(h, seed), runs: save.runs, carry: save.carry, known: new Set(Object.keys(save.secrets)) });
+  sim.step({ tx: HOME_X, ty: HOME_Y, act: false }); // the game does the same the moment a run starts
   const think = driver(name, seed);
   const isGoal = name === target;
   let done = false;

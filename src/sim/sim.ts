@@ -1608,8 +1608,8 @@ export class Sim {
         const a = this.rng.int(pool.length);
         let b2 = this.rng.int(pool.length - 1);
         if (b2 >= a) b2++;
-        this.addProp('mint', -58, -78, 24, 6, pool[a].id);
-        this.addProp('mint', 58, -78, 24, 6, pool[b2].id);
+        this.addProp('mint', -58, -62, 24, 6, pool[a].id);
+        this.addProp('mint', 58, -62, 24, 6, pool[b2].id);
       }
       this.emit('calm', 0, 0, this.course);
       for (const o of this.hooks.calm) o.calm!(this);
