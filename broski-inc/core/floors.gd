@@ -20,6 +20,9 @@ class Live:
 	var sold := 0
 	var wait := 0.0          # seconds until the next jackpot roll is allowed
 	var boosts: Array = []   # [multiplier, seconds left]
+	var cycle := 1.0         # kept numbers, see refresh()
+	var sale := 0.0
+	var ips := 0.0
 
 var s: GameState
 var rng := RandomNumberGenerator.new()
@@ -29,6 +32,7 @@ var hype := 1.0
 var jackpots := true
 var out: Array[Dictionary] = []
 var _batch := 0.0
+var _total := 0.0
 
 func _init(state: GameState) -> void:
 	s = state
@@ -39,23 +43,30 @@ func fit() -> void:
 	for i in s.floors.size():
 		if perks[i] == null: perks[i] = Perk.new()
 		if live[i] == null: live[i] = Live.new()
+	refresh()
+## levels, perks or rebirths changed: work the kept numbers out again. They are read many times a frame
+func refresh() -> void:
+	_total = 0.0
+	for i in s.floors.size(): _refresh(i + 1)
+func _refresh(n: int) -> void:
+	var l := live[n - 1]
+	var k := perks[n - 1]
+	l.cycle = Economy.cycle_time(n, lv(n)) / (1.0 + k.speed)
+	# speed already shortened the sale, so the value makes up the rest of the added bonuses
+	l.sale = Economy.sale_value(n, lv(n), s.rebirths) * (1.0 + k.income) / (1.0 + k.speed)
+	l.ips = l.sale / l.cycle
+	_total += l.ips
 func top() -> int: return s.floors.size()
 func lv(n: int) -> int: return s.floors[n - 1].lv
 
 # ---------- numbers for one floor
-func cycle(n: int) -> float: return Economy.cycle_time(n, lv(n)) / (1.0 + perks[n - 1].speed)
-func is_fast(n: int) -> bool: return cycle(n) < FAST
-## money one sale pays. Speed already shortened the sale, so the value makes up the rest of the added bonuses
-func sale(n: int) -> float:
-	var k := perks[n - 1]
-	return Economy.sale_value(n, lv(n), s.rebirths) * (1.0 + k.income) / (1.0 + k.speed)
+func cycle(n: int) -> float: return live[n - 1].cycle
+func is_fast(n: int) -> bool: return live[n - 1].cycle < FAST
+func sale(n: int) -> float: return live[n - 1].sale
 func base_ips(n: int) -> float: return Economy.sale_value(n, lv(n), s.rebirths) / Economy.cycle_time(n, lv(n))
-func ips(n: int) -> float: return base_ips(n) * (1.0 + perks[n - 1].income)
+func ips(n: int) -> float: return live[n - 1].ips
 ## steady income: no hype, boosts or jackpots. Rewards "in seconds of income" and shop prices use this
-func total_ips() -> float:
-	var t := 0.0
-	for n in range(1, top() + 1): t += ips(n)
-	return t
+func total_ips() -> float: return _total
 func boost(n: int) -> float:
 	var m := hype
 	for b: Array in live[n - 1].boosts: m *= b[0]
@@ -77,7 +88,7 @@ func tick(dt: float) -> void:
 			l.boosts[i][1] -= dt
 			if l.boosts[i][1] <= 0.0: l.boosts.remove_at(i)
 		if pay and l.sold > 0: _pay(n)
-	s.best_ips = maxf(s.best_ips, total_ips())
+	s.best_ips = maxf(s.best_ips, _total)
 func _sell(n: int) -> void:
 	var f := s.floors[n - 1]
 	var l := live[n - 1]
@@ -134,11 +145,12 @@ func buy(n: int, mode := s.buy_mode) -> int:
 	var f := s.floors[n - 1]
 	var m := Economy.next_milestone(f.lv)
 	f.lv += k
+	refresh()
 	var hit := 0
 	while m <= f.lv:
 		hit = m
 		m = Economy.next_milestone(m)
-	out.append({"type": "upgrade", "floor": n, "levels": k, "lv": f.lv})
+	out.append({"type": "upgrade", "floor": n, "levels": k, "lv": f.lv, "xp": k})
 	if hit > 0: out.append({"type": "milestone", "floor": n, "lv": hit, "what": "speed" if hit < 300 else "money"})
 	return k
 func unlock_cost() -> float: return INF if top() >= Economy.PHONES else Economy.unlock_cost(top() + 1, s.rebirths)
@@ -149,7 +161,7 @@ func unlock() -> bool:
 	s.floors.append(GameState.Floor.new())
 	fit()
 	s.top_ever = maxi(s.top_ever, top())
-	out.append({"type": "unlock", "floor": top()})
+	out.append({"type": "unlock", "floor": top(), "xp": 25})
 	return true
 
 # ---------- away

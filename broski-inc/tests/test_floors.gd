@@ -40,9 +40,13 @@ func _init() -> void:
 		var a := make(lvs)
 		var b := make(lvs)
 		a.perks[0].speed = 0.3
+		a.refresh()
 		a.perks[0].income = 0.5
+		a.refresh()
 		b.perks[0].speed = 0.3
+		b.refresh()
 		b.perks[0].income = 0.5
+		b.refresh()
 		for r in 7:
 			for i in 10: a.tick(0.1)
 			b.tick(1.0)
@@ -54,7 +58,9 @@ func _init() -> void:
 	var pays := f.out.filter(func(m: Dictionary) -> bool: return m.type == "sale").size()
 	ok(f.is_fast(1) == false or pays <= 41, "batches, got %d pays in 10 s" % pays)
 	f.perks[0].speed = 9.0      # ten sales a second
+	f.refresh()
 	f.perks[0].income = 9.0
+	f.refresh()
 	ok(f.is_fast(1), "fast floor")
 	f.out.clear()
 	f.s.cash = 0.0
@@ -76,8 +82,10 @@ func _init() -> void:
 	f = make([1])
 	near(f.tap(1), 1.0, "a tap skips 1 s")
 	f.perks[0].tap = 2.0
+	f.refresh()
 	near(f.tap(1), 2.0, "Bruno skips 2 s")
 	f.perks[0].tap = 1.0
+	f.refresh()
 	for l: int in [1, 10, 25, 60, 200]:
 		f = make([l])
 		var t := 0.0
@@ -98,6 +106,7 @@ func _init() -> void:
 	near(f.s.cash, 10.0 * (20000 + 9 * jp), "jackpots pay x10")
 	f = make([400])
 	f.perks[0].speed = 3.0
+	f.refresh()
 	f.jackpots = true
 	for i in 60000: f.tick(1.0 / 60.0)
 	jp = f.out.filter(func(m: Dictionary) -> bool: return m.type == "jackpot").size()

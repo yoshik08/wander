@@ -197,3 +197,4 @@ func recalc() -> void:
 				"clock": clock_mult -= CLOCK * star_mult(id)
 				"luck": luck += LUCK * star_mult(id)
 	for k in floors.perks: k.income += all
+	floors.refresh()
