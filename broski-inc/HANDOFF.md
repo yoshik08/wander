@@ -18,6 +18,6 @@ Ideas: AUTO staffs the best earners, often far below the newest floor, so the fl
 - 5.8: keystore, Play Console, AdMob IDs, content rating, 12 testers for 14 days, and confirming the package name `com.yoshik.broskiinc`.
 
 ## Machines
-- Cloud (seen 2026-12-26): Java, Godot 4.8, its export templates (1.35 GB), Maven and Gradle can be reached. The Android SDK comes from
-  dl.google.com, which was blocked: without it 2.1 and 2.2 cannot make an APK there. Do the rest, mark those two blocked, go on.
+- Cloud (seen 2026-12-26): Java, Godot 4.8, its export templates (1.35 GB), Maven, Gradle and the Android SDK (dl.google.com) can be reached, so
+  2.1 can try a debug APK there. Installing and playing it still needs a phone. If a host is refused, mark the task blocked and go on.
 - PC: Git Bash. Put `GODOT=...` in tools/local.env. Yoshik opens Godot once so it installs the Android SDK, Java and export templates (2.1).
