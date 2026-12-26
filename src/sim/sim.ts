@@ -307,6 +307,8 @@ export class Sim {
   }
   /** Serve something through the lips. */
   serve(id: string, x = this.rng.range(-62, 62)): Food | null {
+    // even he stops shoving once there is no room
+    if (FOODS[id]?.cls === 'food' && this.freeCount() >= 16) return null;
     return this.spawnFood(id, x, LIPS_Y - 66, -x * 0.5 + this.rng.range(-20, 20), 250, 'enter');
   }
   addProp(kind: string, x: number, y: number, r: number, bars: number, s = '', data = 0): Prop | null {
@@ -668,7 +670,7 @@ export class Sim {
       const dy = o.y - y;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
       if (d < 170) {
-        const p = (1 - d / 170) * 420;
+        const p = (1 - d / 170) * 250;
         o.vx += (dx / d) * p;
         o.vy += (dy / d) * p;
       }
@@ -820,7 +822,7 @@ export class Sim {
     const beat0 = this.beat;
     this.beat += (dt * this.bpm) / 60;
     if (Math.abs(this.ring - this.ringTo) > 0.0005) {
-      this.ring += (this.ringTo - this.ring) * Math.min(1, dt * 6);
+      this.ring += (this.ringTo - this.ring) * Math.min(1, dt * 3);
       this.placeTeeth();
     }
     for (const t of this.teeth) {
