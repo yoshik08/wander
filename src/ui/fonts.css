@@ -1,0 +1,5 @@
+/* Self-hosted, SIL Open Font License 1.1. See CREDITS.md. */
+@font-face { font-family: 'Modak'; src: url('./fonts/modak.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Bagel Fat One'; src: url('./fonts/bagel.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 600; src: url('./fonts/bricolage-600.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 800; src: url('./fonts/bricolage-800.woff2') format('woff2'); font-display: block; }

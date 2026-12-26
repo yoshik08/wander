@@ -1,3 +1,4 @@
+import './ui/fonts.css';
 import './ui/style.css';
 import { createRenderer } from './render/index.ts';
 import { createAudio } from './audio/index.ts';
@@ -16,7 +17,9 @@ async function boot(): Promise<void> {
   const save = loadSave();
   const renderer = createRenderer();
   const audio = createAudio();
-  await document.fonts?.ready.catch(() => undefined);
+  // canvas text needs the fonts to be there already
+  const faces = ['40px Modak', "40px 'Bagel Fat One'", "600 20px 'Bricolage Grotesque'", "800 20px 'Bricolage Grotesque'"];
+  await Promise.race([Promise.all(faces.map((f) => document.fonts.load(f))), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => undefined);
   await renderer.init(stage, save.host);
   const game = new Game(stage, save, { renderer, audio, ui: createUi(), uiRoot, picture: drawPicture });
   if (new URLSearchParams(location.search).get('debug') === '1') installDebug(game, renderer, audio);
