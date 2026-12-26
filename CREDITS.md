@@ -1,16 +1,20 @@
-# MEADOW — Credits
+# Credits
 
-MEADOW is an ambitious, cozy 2D top-down nature exploration world, built completely from scratch. 
+**MOUTHFEEL** by Yoshik.
 
-## Development
-- **Engineering, Design & Art**: Yoshik
+Everything you see and hear is generated in code: drawings with Canvas 2D and WebGL2, music, voices and sound effects with Web Audio. There are no image, model or
+audio files from anywhere else.
 
-## Technology
-- **Engine**: Custom thin WebGL2 renderer with automatic Canvas 2D fallback. No external game engines were used.
-- **Framework**: Vite + Strict TypeScript.
-- **Art**: 100% code-generated procedural art (procedural painting, noise, custom shaders). Zero copyrighted or external image assets.
-- **Audio**: 100% synthesized procedural audio using the Web Audio API. Zero external audio files.
+## Fonts (self-hosted, SIL Open Font License 1.1)
 
-## Special Thanks
-- To all the wanderers who enjoy a peaceful, zero-combat exploration experience.
-- The open-source community for the foundational tools (TypeScript, Vite, Vitest) that made this possible.
+| Font | Copyright | Licence |
+|---|---|---|
+| Modak | 2015 Ek Type (www.ektype.in) | [OFL](docs/licenses/Modak-OFL.txt) |
+| Bagel Fat One | 2022 The Bagel Fat Project Authors (github.com/JAMO-TYPEFACE/BagelFat) | [OFL](docs/licenses/BagelFatOne-OFL.txt) |
+| Bricolage Grotesque | 2022 The Bricolage Grotesque Project Authors (github.com/ateliertriay/bricolage) | [OFL](docs/licenses/BricolageGrotesque-OFL.txt) |
+
+The woff2 files are the Latin subsets published by [Fontsource](https://fontsource.org) under the same licence.
+
+## Tools (development only, none of them ship)
+
+TypeScript, Vite, Vitest, Playwright.

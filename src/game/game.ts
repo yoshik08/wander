@@ -52,6 +52,9 @@ export class Game {
   private raf = 0;
   private perfT = 0;
   private known = new Set<string>();
+  private readonly pauses: number[] = [];
+  private titleIdle = 0;
+  private asleep = false;
 
   constructor(stage: HTMLCanvasElement, save: SaveData, parts: { renderer: Renderer; audio: AudioEngine; ui: Ui; uiRoot: HTMLElement; picture: UiActions['picture'] }) {
     this.stage = stage;
@@ -154,6 +157,8 @@ export class Game {
   }
   toTitle(): void {
     this.daily = '';
+    this.asleep = false;
+    this.titleIdle = 0;
     this.view.mode = 'title';
     this.ramp = 1;
     this.begin(this.makeSim(true));
@@ -183,7 +188,22 @@ export class Game {
     this.view.mode = 'pause';
     this.input.release();
     this.ui.show('pause');
+    this.pauses.push(this.view.now);
+    if (this.pauses.length > 5) this.pauses.shift();
+    if (this.pauses.length === 5 && this.view.now - this.pauses[0] < 20) {
+      this.pauses.length = 0;
+      this.act('face:stare', 6);
+      this.found1('S33');
+    }
   }
+  /** A presentation-only event that does not come from the sim. */
+  private act(s: string, sec: number): void {
+    this.uiEvent.s = s;
+    this.uiEvent.a = sec;
+    this.renderer.event(this.uiEvent, this.sim, this.view);
+    this.audio.event(this.uiEvent, this.sim, this.view);
+  }
+  private readonly uiEvent: SimEvent = { type: 'odd', x: 0, y: 0, a: 0, b: 0, s: '' };
   resume(): void {
     if (this.view.mode !== 'pause') return;
     this.view.mode = 'play';
@@ -196,6 +216,14 @@ export class Game {
     if (this.ui.blocking) return true;
     switch (this.view.mode) {
       case 'title':
+        if (this.asleep) {
+          this.asleep = false;
+          this.titleIdle = 0;
+          this.start('');
+          this.act('face:sneeze', 0.6);
+          this.found1('S34');
+          return true;
+        }
         this.start('');
         return true;
       case 'pause':
@@ -256,6 +284,7 @@ export class Game {
     this.input.tipY = this.sim.tongue.y;
     let steps = 0;
     if (v.mode === 'dead') v.deadFor += dt;
+    if (v.mode === 'title') this.idleTitle(dt);
     if (v.mode === 'pause') v.timeScale = 0;
     else {
       let scale = this.slow;
@@ -293,6 +322,21 @@ export class Game {
       this.ui.perf(this.perfText());
     }
   }
+  private idleTitle(dt: number): void {
+    const o = this.input.out;
+    if (Math.hypot(o.tx - this.idleX, o.ty - this.idleY) > 4 || this.ui.blocking) this.titleIdle = 0;
+    this.idleX = o.tx;
+    this.idleY = o.ty;
+    this.titleIdle += dt;
+    if (this.titleIdle > 30 && !this.asleep) this.asleep = true;
+    if (this.asleep && (this.snore -= dt) <= 0) {
+      this.snore = 3.2;
+      this.act('face:sleep', 3.6);
+    }
+  }
+  private idleX = 0;
+  private idleY = 0;
+  private snore = 0;
   /** One simulation step plus everything that listens to it. */
   stepOnce(): void {
     if (this.view.mode === 'dead') return;

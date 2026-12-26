@@ -68,7 +68,17 @@ export function applyRun(s: SaveData, sim: Sim, daily: string, found: string[], 
   s.bestTime = Math.max(s.bestTime, sim.time);
   s.bestBy[sim.host.id] = Math.max(s.bestBy[sim.host.id] ?? 0, sim.score);
   if (daily) s.daily[daily] = Math.max(s.daily[daily] ?? 0, sim.score);
-  s.carry = { lastCause: d.cause, lastBy: d.by, lastScore: sim.score, ...sim.carryOut };
+  // the food that keeps doing this to him
+  let nemesis = '';
+  let worst = 2;
+  for (const [k, n] of Object.entries(s.deaths)) {
+    const id = k.startsWith('choke:') ? k.slice(6) : '';
+    if (id && FOODS[id]?.cls === 'food' && n > worst) {
+      worst = n;
+      nemesis = id;
+    }
+  }
+  s.carry = { ...(nemesis && !s.secrets.S29 ? { nemesis } : {}), lastCause: d.cause, lastBy: d.by, lastScore: sim.score, ...sim.carryOut };
   const unlocked = applyUnlocks(s);
   const v = verdictFor(sim);
   return {
