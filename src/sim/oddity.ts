@@ -25,7 +25,8 @@ export interface Oddity {
   gap?(s: Sim, f: Food, t: Tooth): boolean;
   /** return true if the food was dealt with */
   swallow?(s: Sim, f: Food): boolean;
-  spit?(s: Sim, f: Food): void;
+  /** return true if it is not coming back */
+  spit?(s: Sim, f: Food): boolean | void;
   gag?(s: Sim, id: string): void;
   hurt?(s: Sim, cause: Death['cause'], by: string): void;
   shave?(s: Sim): void;
