@@ -55,7 +55,7 @@ export function audioProbe() {
       const ctx = this.context;
       if (ear.ctx !== ctx) {
         ear.ctx = ctx;
-        const split = new ChannelSplitterNode(ctx, { numberOfOutputs: 2, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
+        const split = new ChannelSplitterNode(ctx, { numberOfOutputs: 2, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
         ear.taps = [0, 1].map((c) => {
           const a = new AnalyserNode(ctx, { fftSize: 32768, smoothingTimeConstant: 0 });
           connect.call(split, a, c);

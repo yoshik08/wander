@@ -74,7 +74,7 @@ export async function audio({ browser, url, report, sabotage = '' }) {
 
     // and M
     await p.keyboard.press('KeyM');
-    await sleep(500);
+    await sleep(1500); // the fade, then the game's own 0.7 s meter window has to empty
     await p.evaluate(() => {
       __GAME_DEBUG__.resetPeak();
       __EAR__.reset();

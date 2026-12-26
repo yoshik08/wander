@@ -1,6 +1,6 @@
 // npm run verify: the production build, through vite preview, in a real browser. Exit code 0 only if everything passed.
 //   --only=play,flash   some checks (never a pass)      --skip-build   reuse .verify/dist (never a pass)
-//   --sabotage=<kind>   break something on purpose; see scripts/sabotage.mjs
+//   --sabotage=<kind>   break something on purpose, to show that the check can fail (texture, heap, pool, flash, garbage)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT, launch, startServer } from './lib.mjs';
@@ -86,6 +86,9 @@ try {
     if (wants('audio')) await timed('audio', () => withBrowser(audio));
     if (wants('restart')) await timed('restart latency', () => withBrowser(latency));
 
+    // alone too: the browser only swaps service workers once the page has gone quiet, which a busy machine delays
+    if (wants('sw')) await timed('sw takeover', () => takeover({ report, dist }));
+
     // The rest does not care how fast it runs. The longest jobs go first.
     const jobs = [];
     if (wants('flash')) for (const j of JOBS) jobs.push([`flash ${j.dev.name}${j.calm ? ' calm' : ''}`, () => withBrowser((c) => flash({ ...c, sabotage: sabotage === 'flash' }, j))]);
@@ -94,8 +97,7 @@ try {
     if (wants('hunts')) jobs.push(['hunts', () => withBrowser(hunts)], ['hunts shell', () => withBrowser(shell)]);
     if (wants('play')) jobs.push(['play gamepad', () => withBrowser(gamepad)]);
     if (wants('flash')) jobs.push(['flash meter', () => withBrowser(meter)]);
-    if (wants('sw')) jobs.push(['sw takeover', () => takeover({ report, dist })]);
-    await pool(3, jobs);
+    await pool(4, jobs);
   }
 } catch (e) {
   report.row('verify', 'the run itself', false, e?.message ?? e);

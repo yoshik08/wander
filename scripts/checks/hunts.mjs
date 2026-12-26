@@ -22,7 +22,18 @@ const SHELL = {
   S34: async (p) => {
     // hands off: no key, no pointer, not even a move
     await p.waitForFunction(() => __GAME_DEBUG__.mode === 'title', null, { timeout: 4000 });
-    await sleep(31500);
+    // 31 s as the game counts them: it never credits a frame with more than 50 ms, so a slow machine needs longer
+    await p.evaluate(() => new Promise((ok) => {
+      let sum = 0;
+      let last = performance.now();
+      const tick = (t) => {
+        sum += Math.max(0, Math.min(50, t - last));
+        last = t;
+        if (sum >= 31000) ok();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
     await p.mouse.click(640, 400);
     await sleep(1500);
   },
@@ -48,9 +59,13 @@ export async function hunts({ browser, url, report, workers = 3 }) {
         try {
           p = await openGame(browser, url, DESKTOP);
           await injectModule(p, FILE, '__HUNTS__');
-          const ok = await p.evaluate(async (x) => await __HUNTS__.hunt(x), id);
-          if (!ok && !(await found(p, id))) why = 'not reached';
-          else if (!(await found(p, id))) why = 'reached, but not saved';
+          // the protocol of page-hunts.ts: fix the page's clock, play the runs that must come first, then hunt
+          const need = await p.evaluate((x) => __HUNTS__.needs(x), id);
+          await p.clock.setFixedTime(new Date(2026, need.month - 1, 15, need.hour, 30));
+          const go = (x) => p.evaluate(async (k) => (await __HUNTS__.hunt(k)).found, x);
+          for (const e of need.earlier) if (!why && !(await go(e))) why = 'an earlier run failed';
+          if (!why && !(await go(id))) why = 'not reached';
+          else if (!why && !(await found(p, id))) why = 'reached, but not saved';
           for (const e of p.problems) problems.add(clip(e, 120));
         } catch (e) {
           why = clip(e?.message ?? e, 90);
@@ -91,7 +106,8 @@ export async function shell({ browser, url, report }) {
 export async function takeover({ report, dist }) {
   const f = 'tests/sw-takeover.mjs';
   if (!existsSync(path.join(ROOT, f))) return void report.row('sw', 'old service worker is replaced', false, 'UI track missing', f);
-  const r = await tool([path.join(ROOT, f), dist], {}, 240000);
+  // vite's API leaves NODE_ENV=production behind in this process; npm ci of the old game would then skip its build tools
+  const r = await tool([path.join(ROOT, f), dist], { NODE_ENV: '' }, 240000);
   const good = (r.out.match(/^\s*ok\s/gm) ?? []).length;
   const bad = r.out.split('\n').filter((l) => /FAIL|Error/.test(l)).slice(0, 5).join(' | ');
   report.row('sw', 'old service worker is replaced on the first visit', r.code === 0 && good > 0, r.code === 0 ? `${good} checks passed` : clip(bad || r.out.slice(-200), 260), 'exit code 0');
