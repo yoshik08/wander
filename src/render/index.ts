@@ -898,7 +898,7 @@ export function createRenderer(): Renderer {
         break;
       case 'boom':
         knock(v < 0 ? 8 : -8, y < 0 ? 5 : -5, view.now);
-        spawn(F.burst, v, y, 0, 0, 0.3, 3, 0, T_ORANGE);
+        spawn(F.burst, v, y, 0, 0, 0.3, 1.75, 0, T_ORANGE); // any larger and a string of bangs is a strobe
         burst(F.puff, v, y, 10, 140, 0.7, 1.1, -30, T_DARK);
         break;
       case 'zap':
