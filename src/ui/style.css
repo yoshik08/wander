@@ -93,14 +93,14 @@ ol, ul { list-style: none; }
 [data-mode='dead'] > .dead { animation: none; }
 .dead .side { gap: 9px; }
 .bill { width: min(100%, 360px); padding: 12px 18px 22px; text-align: center; transform: rotate(-1.4deg); animation: slap 0.16s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-@keyframes slap { from { opacity: 0; transform: rotate(-6deg) scale(1.14); } }
+@keyframes slap { from { transform: rotate(-6deg) scale(1.1); } }
 .bill-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; border-bottom: 3px dashed var(--ink); padding-bottom: 6px; }
 .place-name { font-size: 12px; text-align: right; }
 .verdict { --size: min(calc(min(84vw, 320px) / var(--em, 4)), calc(13dvh / var(--lines, 1)), 96px);
   font: 400 var(--size)/0.92 'Modak', var(--head); color: var(--stamp); text-transform: uppercase; transform: rotate(-4deg); margin: 8px 0 4px;
   text-shadow: 3px 3px 0 var(--ink); animation: stamp 0.18s 0.05s ease-in both; }
 .verdict span { display: block; white-space: nowrap; }
-@keyframes stamp { from { opacity: 0; transform: rotate(-10deg) scale(1.7); } }
+@keyframes stamp { from { transform: rotate(-10deg) scale(1.5); } }
 .why { display: flex; align-items: center; gap: 10px; text-align: left; justify-content: center; }
 .killers { flex: none; width: 68px; height: 68px; }
 .killer { width: 68px; height: 68px; display: block; }
