@@ -325,6 +325,26 @@ export function baseJobs(): Job[] {
     trace(g, b);
     g.fill('evenodd');
   }, 2.2));
+  // the warning: white, jagged, and exactly as far as the bite reaches
+  j.push(job('maw', -42, -42, 42, 42, (g) => {
+    const spikes = (r0: number, r1: number): void => {
+      g.beginPath();
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const r = i & 1 ? r0 : r1 + (i % 4 ? 0 : 3);
+        // squarish, so that it hugs a tooth instead of circling it
+        const k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)), 0.78);
+        g.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k);
+      }
+      g.closePath();
+    };
+    g.fillStyle = INKC;
+    spikes(27, 37);
+    g.fill();
+    g.fillStyle = BASE;
+    spikes(24, 32.5);
+    g.fill();
+  }));
   j.push(job('ringfat', -34, -34, 34, 34, (g) => {
     seed(69);
     const a = oval(0, 0, 29, 29, 0, 1.2), b = oval(0, 0, 19, 19, 0, 1.2);

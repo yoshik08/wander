@@ -12,11 +12,12 @@ import { faceJobs, MAP, paintFace } from './face.ts';
 import { C_GOLD, C_INK, C_PAPER, FLAV_TINT, mix, pack, P_INK, Press, rgb, type Wash } from './inks.ts';
 import { FACE_FS, FACE_VS, M, MESH_FS, MESH_VS, PAPER_FS, PAPER_VS, SPRITE_FS, SPRITE_VS, Z } from './shaders.ts';
 import { flesh, floor, lips, Mesh, MESH_STRIDE, pose, tongue, tip, tx, ty, upperGum } from './mesh.ts';
-import { INK, MINT, PAPER } from '../art/palette.ts';
+import { INK, MINT, PAPER, WHITE } from '../art/palette.ts';
 
 const PMAX = 1400;
 const LIP_BASE = 56, LIP_K = 0.72;
 const T_MINT = pack(rgb(MINT)), T_PAPER = pack(rgb(PAPER)), T_INK = pack(rgb(INK)), T_GOLD = pack(C_GOLD);
+const T_WHITE = pack(rgb(WHITE));
 const T_GREEN = pack(rgb('#8cc152')), T_AQUA = pack(rgb('#63c7e8')), T_ORANGE = pack(rgb('#f08a24')), T_MEAT = pack(rgb('#a5603c')), T_LILAC = pack(rgb('#b28fe0'));
 const T_SPIT = pack(mix(C_PAPER, rgb('#63c7e8'), 0.45)), T_DARK = pack(mix(C_INK, rgb(MINT), 0.2));
 const CRUMBS = [T_GOLD, T_ORANGE, T_MEAT, T_GREEN];
@@ -28,7 +29,7 @@ const MUS: Record<string, string> = { dennis: 'mus_dennis', count: 'mus_count', 
 
 const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?.,:;\'’-+×/&()%…';
 
-interface Word { text: string; n: number; t: number; tint: number; size: number }
+interface Word { text: string; n: number; t: number; tint: number; size: number; prio: number }
 interface Pop { x: number; y: number; n: number; t: number; tint: number }
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -81,7 +82,7 @@ export function createRenderer(): Renderer {
     rs = (Math.imul(rs, 1664525) + 1013904223) | 0;
     return (rs >>> 0) / 4294967296;
   };
-  const words: Word[] = [0, 1, 2].map(() => ({ text: '', n: -1, t: 9, tint: 0, size: 50 }));
+  const words: Word[] = [0, 1].map(() => ({ text: '', n: -1, t: 9, tint: 0, size: 50, prio: 0 }));
   const pops: Pop[] = Array.from({ length: 14 }, () => ({ x: 0, y: 0, n: 0, t: 9, tint: 0 }));
   let popAt = 0;
 
@@ -107,13 +108,15 @@ export function createRenderer(): Renderer {
       spawn(frame, x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.6 + rnd() * 0.4), size * (0.6 + rnd() * 0.7), grav, tint, (rnd() - 0.5) * 9, rnd() * 6.28);
     }
   }
-  function say(text: string, n: number, tint: number, size: number): void {
-    let w = words[0];
-    for (const o of words) {
-      if (o.text === text) { w = o; break; }
-      if (o.t > w.t) w = o;
-    }
-    w.text = text; w.n = n; w.t = 0; w.tint = tint; w.size = size;
+  /** One banner at a time. A louder one interrupts, an equal one waits its turn, a quieter one is dropped if somebody already waits. */
+  function say(text: string, n: number, tint: number, size: number, prio = 2): void {
+    const cur = words[0], next = words[1];
+    if (cur.t > 0.62 || prio > cur.prio || cur.text === text) set(cur, text, n, tint, size, prio);
+    else if (next.t < 0 && prio < next.prio) return;
+    else { set(next, text, n, tint, size, prio); next.t = -1; }
+  }
+  function set(w: Word, text: string, n: number, tint: number, size: number, prio: number): void {
+    w.text = text; w.n = n; w.t = 0; w.tint = tint; w.size = size; w.prio = prio;
   }
   function pop(x: number, y: number, n: number, tint: number): void {
     const p = pops[popAt];
@@ -194,7 +197,7 @@ export function createRenderer(): Renderer {
       modak.frame[c.charCodeAt(0)] = atlas.id('m' + c);
       bagel.frame[c.charCodeAt(0)] = atlas.id('b' + c);
     }
-    for (const n of ['socket', 'throat0', 'throat1', 'throat2', 'rim', 'uvula', 'plaster', 'brow', 'eyedot', 'eyewince', 'drip', 'puff', 'ring', 'ringfat', 'spark', 'burst', 'star5', 'heart', 'streak', 'bubble', 'fern', 'stink', 'zig', 'flame', 'note', 'zed', 'paperbit', 'disc', 'pip', 'rays', 'wedge', 'impact', 'stamp', 'bellicon', 'nose', 'lens', 'brow_big', 'socketeye', 'fang', 'nose_small', 'nose_count', 'nose_horse', 'nose_hen', 'mus_dennis', 'mus_count', 'mus_nan']) F[n] = atlas.id(n);
+    for (const n of ['maw', 'socket', 'throat0', 'throat1', 'throat2', 'rim', 'uvula', 'plaster', 'brow', 'eyedot', 'eyewince', 'drip', 'puff', 'ring', 'ringfat', 'spark', 'burst', 'star5', 'heart', 'streak', 'bubble', 'fern', 'stink', 'zig', 'flame', 'note', 'zed', 'paperbit', 'disc', 'pip', 'rays', 'wedge', 'impact', 'stamp', 'bellicon', 'nose', 'lens', 'brow_big', 'socketeye', 'fang', 'nose_small', 'nose_count', 'nose_horse', 'nose_hen', 'mus_dennis', 'mus_count', 'mus_nan']) F[n] = atlas.id(n);
     for (let k = 0; k < 4; k++) for (let v = 0; v < 2; v++) lowF[k * 2 + v] = atlas.id(`low${k}${v}`);
     for (let v = 0; v < 3; v++) { crackF[v] = atlas.id(`crack${v}`); blobF[v] = atlas.id(`blob${v}`); splatF[v] = atlas.id(`splat${v}`); chunkF[v] = atlas.id(`chunk${v}`); }
     for (const id of FLAVOUR_IDS) stampF[id] = atlas.id(`a:flavour:${id}:0`);
@@ -357,7 +360,12 @@ export function createRenderer(): Renderer {
       py[i] += pvy[i] * dt;
       prot[i] += pspin[i] * dt;
     }
-    for (const w of words) w.t += real;
+    words[0].t += real;
+    if (words[0].t > 0.95 && words[1].t < 0) {
+      const w = words[1];
+      set(words[0], w.text, w.n, w.tint, w.size, w.prio);
+      w.t = 9;
+    }
     for (const p of pops) p.t += real;
     ambient(sim, dt);
   }
@@ -440,6 +448,10 @@ export function createRenderer(): Renderer {
       const s = t.w / TOOTH_W[t.kind];
       if (!t.alive) { at(F.socket, t.x, t.y, s, Math.atan2(-t.nx, t.ny), Z.gum); continue; }
       const v = (i ^ (i >> 2)) & 1;
+      if (t.raise > 0.45 && t.closed <= 0) {
+        const g = (t.raise - 0.45) / 0.55;
+        batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
+      }
       toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise);
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
@@ -457,10 +469,10 @@ export function createRenderer(): Renderer {
       if (p.kind === 'mint') {
         const n = habitName.get(p.s), r = habitRule.get(p.s);
         const off2 = p.x < 0 ? -18 : 18;
-        if (n) str(modak, n, x + off2 - width(modak, n, 17) / 2, y + p.r + 24, 17, T_MINT);
+        if (n) str(modak, n, x + off2 - width(modak, n, 19) / 2, y + p.r + 24, 19, T_MINT);
         const r2 = habitMore.get(p.s);
-        if (r) str(bagel, r, x + off2 - width(bagel, r, 10) / 2, y + p.r + 39, 10, T_PAPER);
-        if (r2) str(bagel, r2, x + off2 - width(bagel, r2, 10) / 2, y + p.r + 52, 10, T_PAPER);
+        if (r) str(bagel, r, x + off2 - width(bagel, r, 13) / 2, y + p.r + 41, 13, T_PAPER);
+        if (r2) str(bagel, r2, x + off2 - width(bagel, r2, 13) / 2, y + p.r + 56, 13, T_PAPER);
       } else if ((p.kind === 'slip' || p.kind === 'bill') && p.s) {
         str(bagel, p.s, clamp(x - width(bagel, p.s, 13) / 2, -170, 40), y - 4, 13, T_PAPER);
       }
@@ -468,6 +480,23 @@ export function createRenderer(): Renderer {
     for (let i = 0; i < sim.foodHi; i++) {
       const f = sim.foods[i];
       if (f.alive && f.state !== 'carried') food(f, alpha, now);
+    }
+    // everything that flies about flies behind the tongue: it is never allowed to hide you
+    for (let i = 0; i < pn; i++) {
+      const k = plife[i] / pmax[i];
+      batch.spin(pframe[i], px[i], py[i], prot[i], psize[i] * Math.min(1, k * 3), psize[i] * Math.min(1, k * 3), ptint[i], M.plate, Z.tint, 0, 1);
+    }
+    // the banner lives above the throat and behind the tongue
+    const w = words[0];
+    if (w.t <= 1.05) {
+      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
+      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
+      if (full > 230) size *= 230 / full;
+      let x = -Math.min(230, full) / 2;
+      const y = -112 + squash * 5;
+      const al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
+      x = str(modak, w.text, x, y, size, w.tint, al);
+      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
     }
     return batch.n;
   }
@@ -506,34 +535,18 @@ export function createRenderer(): Renderer {
       const o = off[i];
       let frame = upF[t.kind * 2 + ((i >> 1) & 1)];
       if (host === 'count' && t.kind === 1) frame = F.fang;
-      toothSprite(frame, t.x + t.nx * o, t.y + t.ny * o, t.nx, t.ny, t.w / TOOTH_W[t.kind], t.gold ? Z.gold : Z.tooth, 0);
+      // it comes towards you as it lifts, and trembles just before it drops
+      const lift = t.closed > 0 ? 0 : t.raise;
+      const jig = lift > 0.7 && !view.calm ? Math.sin(now * 70 + i * 2) * 1.3 : 0;
+      toothSprite(frame, t.x + t.nx * o + jig, t.y + t.ny * o, t.nx, t.ny, (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13), t.gold ? Z.gold : Z.tooth, 0);
     }
     face(sim, view);
-    for (let i = 0; i < pn; i++) {
-      const k = plife[i] / pmax[i];
-      batch.spin(pframe[i], px[i], py[i], prot[i], psize[i] * Math.min(1, k * 3), psize[i] * Math.min(1, k * 3), ptint[i], M.plate, Z.tint, 0, 1);
-    }
     for (const p of pops) {
       if (p.t > 0.8) continue;
       const size = 20 * Math.min(1.25, 0.5 + p.t * 8);
       let x = clamp(p.x, -150, 150) - numWidth(p.n, size) / 2;
       const y = p.y - 14 - p.t * 40;
       num(p.n, x, y, size, p.tint, p.t > 0.6 ? (0.8 - p.t) * 5 : 1);
-    }
-    // big words live above the throat, one row each, and step back when the tongue is behind them
-    let row = 0;
-    for (const w of words) {
-      if (w.t > 1.05) continue;
-      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
-      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
-      if (full > 230) size *= 230 / full;
-      let x = -Math.min(230, full) / 2;
-      const y = -112 + row * 36 + squash * 5;
-      let al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
-      if (Math.abs(tip.y - (y - 12)) < 34 && Math.abs(tip.x) < 130) al *= 0.45;
-      x = str(modak, w.text, x, y, size, w.tint, al);
-      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
-      row++;
     }
   }
 
@@ -592,13 +605,15 @@ export function createRenderer(): Renderer {
       const y = T0 + 76 + i * 32;
       at(F.stamp, L + 13, y, 0.75, 0, Z.tint, FLAV_TINT[a.id]);
       if (stampF[a.id]) art(stampF[a.id], L + 13, y, 1.15, -0.08);
-      for (let k = 0; k < a.left && k < 10; k++) rect(L + 30 + k * 6, y - 5, 4, 10, T_MINT);
+      str(bagel, WORD[a.id] ?? '', L + 31, y + 1, 14, T_PAPER);
+      for (let k = 0; k < a.left && k < 14; k++) rect(L + 31 + k * 5, y + 5, 3, 6, T_MINT);
     }
     // bottom: the bell fills up, the tongue runs hot
-    const W = Math.min(220, cam.w * 0.5), bx0 = cam.w / 2 - W / 2, by0 = cam.h - cam.bottom - 16;
-    const bell = sim.phase === 'rush' ? 1 : clamp(sim.appetite / Math.max(1, sim.quota), 0, 1);
-    rect(bx0 - 2, by0 - 2, W + 4, 11, T_INK);
-    rect(bx0, by0, W * bell, 7, T_MINT);
+    const W = Math.min(220, cam.w * 0.5), bx0 = cam.w / 2 - W / 2, by0 = cam.h - cam.bottom - 20;
+    const bell = sim.phase === 'rush' ? 1 : sim.phase !== 'course' ? 0 : clamp(sim.appetite / Math.max(1, sim.quota), 0, 1);
+    rect(bx0 - 2, by0 - 2, W + 4, 15, T_INK);
+    rect(bx0, by0, W * bell, 11, T_MINT);
+    str(bagel, bell >= 1 && sim.phase === 'course' ? 'RING IT' : 'BELL', bx0 + W + 8, by0 + 11, 14, T_PAPER);
     at(F.bellicon, bx0 - 15, by0 + 2, 0.85, bell >= 1 ? Math.sin(view.now * 9) * 0.25 : 0, Z.tint, T_PAPER);
     if (sim.tongue.heat > 0.05) {
       rect(bx0 - 2, by0 - 14, W + 4, 9, T_INK);
@@ -771,10 +786,10 @@ export function createRenderer(): Renderer {
         pop(v, y, e.a, T_PAPER);
         break;
       case 'mouthful':
-        say('MOUTHFUL ×', e.a, T_PAPER, 32);
+        say('MOUTHFUL ×', e.a, T_PAPER, 32, 2);
         break;
       case 'shave':
-        say('CLOSE SHAVE', -1, T_MINT, 28);
+        say('CLOSE SHAVE', -1, T_MINT, 28, 1);
         pop(v, y, e.a, T_MINT);
         break;
       case 'golden':
@@ -830,7 +845,7 @@ export function createRenderer(): Renderer {
         burst(F.puff, 0, 150, 3, 70, 0.6, 1, -80, T_SPIT);
         break;
       case 'flavour':
-        say(WORD[e.s] ?? '', -1, T_PAPER, 46);
+        say(WORD[e.s] ?? '', -1, T_PAPER, 46, 4);
         burst(F.spark, v, y, 14, 300, 0.6, 1, 0, FLAV_TINT[e.s]);
         break;
       case 'bell':
@@ -840,15 +855,15 @@ export function createRenderer(): Renderer {
         burst(F.note, v, y, 8, 170, 0.8, 1.2, 0, T_GOLD);
         break;
       case 'rush':
-        say('RUSH!', -1, T_PAPER, 54);
+        say('RUSH!', -1, T_PAPER, 54, 5);
         break;
       case 'burp':
-        say('BURP', -1, T_MINT, 50);
+        say('BURP', -1, T_MINT, 50, 5);
         burst(F.puff, 0, 130, 14, 230, 0.9, 1.3, -40, T_GREEN);
         shake = 1;
         break;
       case 'course':
-        say(e.s, -1, T_MINT, 30);
+        say(e.s, -1, T_MINT, 30, 3);
         break;
       case 'habit':
         burst(F.spark, v, y, 10, 160, 0.6, 1, 0, T_MINT);
@@ -865,7 +880,7 @@ export function createRenderer(): Renderer {
   }
   function odd(e: SimEvent): void {
     const s = e.s;
-    if (s.startsWith('caption:')) say(s.slice(8), -1, T_PAPER, 26);
+    if (s.startsWith('caption:')) say(s.slice(8), -1, T_PAPER, 26, 3);
     else if (s.startsWith('face:')) {
       faceState = s.slice(5);
       faceT = e.a || 1;

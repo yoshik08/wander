@@ -111,7 +111,7 @@ export function createUi(): Ui {
   const waiting: [string, string][] = [];
   let showing = 0;
   const nextSlip = (): void => {
-    if (showing >= 2 || !waiting.length) return;
+    if (showing >= 1 || !waiting.length) return;
     const [t, l] = waiting.shift()!;
     const el = paper(h('div', 'slip card', h('b', '', t), h('span', '', l)), 6, 2, 3);
     showing++;
