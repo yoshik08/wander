@@ -168,4 +168,4 @@ See section 10 for the frozen interfaces. An owner edits only its own folder; ev
   props, whose `kind` is also the id of their picture in `src/art`.
 - `src/art/index.ts`: `ART` (every picture by id, drawn in world units), `drawPicture()` for the codex. The renderer bakes `ART` into its atlas.
 - `src/art/palette.ts`: all colours. No other file invents a colour for the arena.
-- Discoveries: 34 secrets, 14 recipes, 8 pairings. Nine mouths, sixteen habits, thirteen flavours.
+- Discoveries: 42 secrets, 14 recipes, 8 pairings. Nine mouths, sixteen habits, thirteen flavours.

@@ -191,6 +191,10 @@ class Desk {
       case 'freeze': case 'fridge': kit.steel(now, t, 0.2, key.hz(36), 0.8); break;
       case 'rain': for (let i = 0; i < 7; i++) kit.tss(now, t + i * 0.06, 0.1, 0.03, 6000, rnd() - 0.5); break;
       case 'slap': kit.slap(now, t, 0.55); break;
+      case 'quack': kit.razz(now, t, 0.16, 0.45, 520, 300); break;
+      case 'opera': mouth.ah(now, t, 0.8); mouth.hum(now, t + 0.35, Math.max(0.6, e.a), 0.7); this.run(t, [7, 10, 14, 19], Math.max(0.3, e.a / 4), 0.2, 0.8); break;
+      case 'moon': mouth.whistle(now, t, 0.8, 7, 30, 0.12, 0.4); break;
+      case 'fork': kit.steel(now, t, 0.3, key.hz(31), 0.5); kit.steel(now, t + 0.09, 0.3, key.hz(32), 0.5); break;
       case 'soot': mouth.cough(now, t, 0.7, 2); break;
       case 'sweat': kit.blip(now, t, key.penta(12), 0.15); break;
       case 'stare': mouth.hrm(now, t + beat * 0.5, 0.35); break;

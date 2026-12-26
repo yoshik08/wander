@@ -38,6 +38,14 @@ const SECRET: Row[] = [
   ['S32', 2, 'Jackpot', 'Three cherries in a row. The house always chews.', 'THREE CHERRIES'],
   ['S33', 2, 'What.', 'Stop poking him.', 'POKE THE PAUSE'],
   ['S34', 2, 'Asleep', 'You let him nod off with his mouth open.', 'LEAVE HIM BE'],
+  ['S35', 2, 'Spotless', 'Two minutes, twice a day. He did it in six seconds.', 'LICK THEM ALL'],
+  ['S36', 3, 'Party trick', 'No hands. He has been practising since 1994.', 'WIGGLE A STEM'],
+  ['S37', 3, 'Compliments', 'There is a thing in his food. He would like it noted.', 'SEND IT BACK'],
+  ['S38', 4, 'Keepy-uppy', 'Do not play with your food. Unless you are this good.', 'DO NOT DROP'],
+  ['S39', 2, 'Gargle', 'Nobody invited the duck.', 'MIND THE DUCK'],
+  ['S40', 3, 'Hands off', 'Somebody at the table thought you had finished.', 'SLAP THE FORK'],
+  ['S41', 3, 'The high note', 'He holds it beautifully. Also a sausage.', 'LOAD AND WAIT'],
+  ['S42', 4, 'One small bite', 'In space, everyone can hear you chew.', 'DINE ALOFT'],
 ];
 const RECIPE: Row[] = [
   ['R01', 2, 'Geyser', 'Every schoolboy knows this one.', 'FIZZ AND MINT'],

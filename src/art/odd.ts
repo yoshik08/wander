@@ -78,6 +78,31 @@ export const ODD: Picture[] = [
     spot(g, 3, 4, 3.4, INK, 4.4); spot(g, 3, -0.6, 2.2);
     spot(g, 2, -1, 0.8, I.RED); spot(g, 4, -1, 0.8, I.RED);
   }),
+  odd('duck', 16, (g) => {
+    body(g, sh('-15,0* -9,-4 0,0 6,-2 13,3 9,12 -2,14 -12,10'), I.BUTTER, I.YOLK, () => stroke(g, '-7,6 0,9 6,5', 1.4, I.ORANGE));
+    body(g, ell(6, -7, 8, 8), I.BUTTER, I.YOLK);
+    body(g, sh('12,-8* 19,-6 12,-3*'), I.ORANGE, I.RUST);
+    eye(g, 7, -9, 2.4, 0.3, 0, 0.3, I.BUTTER);
+  }, 1, 'gold'),
+  odd('fork', 18, (g) => place(0, 0, -0.5, 1, () => {
+    stroke(g, '0,-20 0,0', 6, INK, 0); stroke(g, '0,-20 0,0', 3.6, I.STEEL, 0);
+    body(g, sh('-10,0* 10,0* 9,6 7,17* 5,7* 2,7* 1,18* -1,18* -2,7* -5,7* -7,17* -9,6', 0.2), I.STEEL, I.SLATE);
+  }), 1, 'none'),
+  odd('balloon', 17, (g) => {
+    body(g, ell(0, -3, 13, 15), I.LILAC, I.PLUM, () => flat(g, ell(-5, -9, 3, 5, 0.5), WHITE));
+    body(g, sh('-3,14* 0,11* 3,14*', 0), I.LILAC, I.PLUM);
+    stroke(g, '0,14 -3,18 2,21', 1.2);
+  }, 1, 'none'),
+  odd('knot', 14, (g) => {
+    stroke(g, '-12,10 -2,2 5,-7 0,-11 -5,-6 3,1 12,10', 5, INK, 0.5);
+    stroke(g, '-12,10 -2,2 5,-7 0,-11 -5,-6 3,1 12,10', 2.6, I.LEAF, 0.5);
+    body(g, ell(-12, 10, 2.6), I.MOSS);
+  }, 1, 'none'),
+  odd('waiter', 22, (g) => {
+    stroke(g, '-18,12 18,12', 5, INK, 0); stroke(g, '-18,12 18,12', 2.6, I.STEEL, 0);
+    body(g, sh('-17,10* -15,-2 -7,-10 0,-12 7,-10 15,-2 17,10*'), I.STEEL, I.SLATE, () => flat(g, ell(-8, -3, 2.4, 5, 0.6), WHITE));
+    body(g, ell(0, -14, 3.4), I.STEEL, I.SLATE);
+  }, 1, 'none'),
   odd('kebab', 29, (g, state) => {
     stroke(g, '-31,20 0,0 31,-20', 4.4, INK, 0); stroke(g, '-30.6,19.8 0,0 30.6,-19.8', 2.2, I.STEEL, 0);
     body(g, ell(-30, 19.4, 4, 4), I.STEEL, I.SLATE);

@@ -8,7 +8,7 @@ import { tool } from './static.mjs';
 
 const FILE = 'tests/secrets/page-hunts.ts';
 /** What DESIGN.md promises. A discovery that nobody registered is as broken as one that cannot be reached. */
-const PROMISED = 34 + 14 + 8;
+const PROMISED = 42 + 14 + 8;
 /** These two happen outside the simulation, in the pause menu and on the title screen. */
 const SHELL = {
   S33: async (p) => {

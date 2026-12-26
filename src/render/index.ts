@@ -103,6 +103,7 @@ export function createRenderer(): Renderer {
   let faceState = '', faceT = 0;
   let fxName = '', fxT = 0, fxAcc = 0;
   let sooty = 0, fridge = 0, frozen = 0;
+  let bristle = 0, stare = 0, raised: Sim['teeth'] | null = null;
   const flav = new Float32Array(FLAVOUR_IDS.length);
   let rush = 0, emitAcc = 0, scoreShown = 0;
 
@@ -325,6 +326,7 @@ export function createRenderer(): Renderer {
     gulp = Math.max(0, gulp - real * 3);
     hurt = Math.max(0, hurt - real * 2);
     wobbleT = Math.max(0, wobbleT - real * 2);
+    bristle = Math.max(0, bristle - real * 2.2); stare = Math.max(0, stare - real);
     faceT -= dt; fxT -= dt; sooty -= dt; fridge -= dt; frozen -= dt;
     if (faceT <= 0) faceState = '';
 
@@ -356,6 +358,7 @@ export function createRenderer(): Renderer {
     }
     lookX += (clamp(lx2 / 170, -1, 1) - lookX) * Math.min(1, real * 9);
     lookY += (clamp((ly2 + 120) / 220, -0.4, 1) - lookY) * Math.min(1, real * 9);
+    if (stare > 0) lookX = lookY = 0;
     nextBlink -= real;
     if (nextBlink <= 0) { blink = 0.14; nextBlink = 1.4 + rnd() * 3; }
     blink -= real;
@@ -386,6 +389,8 @@ export function createRenderer(): Renderer {
   }
 
   function ambient(sim: Sim, dt: number): void {
+    // a wet trail as it snaps home
+    if (sim.tongue.home > 0.02 && !calm) spawn(F.drip, sim.tongue.x, sim.tongue.y, 0, 14, 0.3, 0.55, 0, T_SPIT);
     emitAcc += dt * 14;
     fxAcc += dt * 18;
     while (emitAcc >= 1) {
@@ -438,11 +443,13 @@ export function createRenderer(): Renderer {
     let s = f.data === 2 ? 2 : 1.16;
     if (f.t < 0.16 && (f.state === 'seated' || f.state === 'carried')) s *= 1 + 0.32 * (1 - f.t / 0.16);
     let a = f.pa + (f.a - f.pa) * alpha;
+    let jx = 0;
+    if (f.state === 'seated' && !calm && raised && f.tooth >= 0 && raised[f.tooth].raise > 0.6) jx = Math.sin(now * 55 + f.uid) * 1.6;
     if (def.cls === 'drop') a = Math.sin(now * 3 + f.uid) * 0.15;
     if (f.data === 1) at(F.rays, x, y, (def.r + 8) / 22, now * 0.7, Z.tint, T_MINT);
     if (!list) { at(F.disc, x, y, def.r / 10, a, Z.tint, def.cls === 'hazard' ? T_PAPER : T_GOLD); return; }
     const dmg = clamp(def.hp - f.hp, 0, list.length - 1);
-    SP[0] = x; SP[1] = y; SP[2] = a; SP[3] = SP[4] = s; SP[5] = 0; SP[6] = 1;
+    SP[0] = x + jx; SP[1] = y; SP[2] = a; SP[3] = SP[4] = s; SP[5] = 0; SP[6] = 1;
     batch.go(list[dmg], 0, M.color, 0);
   }
 
@@ -459,6 +466,7 @@ export function createRenderer(): Renderer {
 
   function world(sim: Sim, view: View): number {
     const now = view.now, alpha = view.alpha, teeth = sim.teeth;
+    raised = teeth;
     const throat = 1 + gulp * 0.14 * Math.sin(gulp * 12);
     at(F.throat0, 0, THROAT_Y, throat, 0, Z.gum);
     at(F.throat1, 0, THROAT_Y, 2 - throat, 0, Z.lip);
@@ -480,7 +488,7 @@ export function createRenderer(): Renderer {
         const g = t.raise * t.raise * 0.9 + t.raise * 0.1;
         batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
       }
-      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm ? 0.12 : 0.3));
+      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * 0.12);
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
     }
@@ -613,7 +621,7 @@ export function createRenderer(): Renderer {
     const m = MUS[host];
     if (m) {
       const k = p ? 0.8 : 1.15;
-      batch.spin(F[m], 0, (p ? -275 : -278) + jolt + talk * 0.6 - snz, Math.sin(now * 2) * 0.015 + (faceState === 'slap' ? 0.12 : 0), k * (1 + squash * 0.08), k * (1 + Math.sin(now * 3) * 0.03), 0, M.plate, Z.hair, 0, 1);
+      batch.spin(F[m], 0, (p ? -275 : -278) + jolt + talk * 0.6 - snz - bristle * bristle * 9, Math.sin(now * 2) * 0.015 + (faceState === 'slap' ? 0.12 : 0), k * (1 + squash * 0.08), k * (1 + Math.sin(now * 3) * 0.03 + bristle * 0.28 * Math.abs(Math.sin(bristle * 16))), 0, M.plate, Z.hair, 0, 1);
     }
   }
 
@@ -826,9 +834,11 @@ export function createRenderer(): Renderer {
         pop(v, y, e.a, T_PAPER);
         break;
       case 'mouthful':
+        if (e.a >= 4 && !view.calm) bristle = 1;
         say('MOUTHFUL ×', e.a, T_PAPER, 32, 2);
         break;
       case 'shave':
+        if (!view.calm) stare = 0.7;
         say('CLOSE SHAVE', -1, T_MINT, 28, 1);
         pop(v, y, e.a, T_MINT);
         break;

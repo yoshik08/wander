@@ -43,6 +43,18 @@ All of it is implemented as plug-ins in `src/sim/content/` through the hooks in 
 | S32 | 2 | Jackpot | Three cherries on neighbouring teeth when the jaw shuts | JACKPOT: 40 golden-lit crumbs pour in |
 | S33 | 2 | What. | Pause 5 times within 20 s | He looks straight at you |
 | S34 | 2 | Asleep | Leave the title screen alone for 30 s | He falls asleep and snores; the first press wakes him with a snort |
+| S35 | 2 | Spotless | Touch every living tooth (at least 2) with the tip within 6 s. Once per course | Stuck teeth freed; crushes pay double for 3 bars |
+| S36 | 3 | Party trick | Carry a cherry and waggle the tongue left-right: 9 reversals within 2.5 s. Once per run | He ties the stem in a knot |
+| S37 | 3 | Compliments | Ring the bell while carrying a hazard. Once per run | The waiter apologises: every hazard removed, comped, one heal |
+| S38 | 4 | Keepy-uppy | Flick one piece of food and catch it again, 5 times running (seating it resets). Once per run | Halo on the food, big pay |
+| S39 | 2 | Gargle | Turn (below): lick the duck | Quack and pay |
+| S40 | 3 | Hands off | Turn: slap the fork 3 times | It leaves |
+| S41 | 3 | The high note | Turn: have 3 teeth loaded (all of them if fewer) when the final chord slams | Bravo |
+| S42 | 4 | One small bite | Turn: crush 3 things while floating | Pay |
+
+### Turns (S39 to S42)
+
+Each is rolled at run start, 12% each, for course 3 or 4; one at a time, never over the bell, ends on burp. S39: up to 8 s, loose food circles the mouth, a duck with it. S40: 8 s, a fork takes food unless slapped. S41: jaw holds for 8 beats, then one full slam. S42: 8 s, almost no gravity.
 
 ## Recipes (two flavours active together, order does not matter, fires once per pairing up)
 

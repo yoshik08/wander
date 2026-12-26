@@ -13,7 +13,7 @@ const FALLBACK = 120;
 describe('secrets', () => {
   const ids = SECRETS.map((s) => s.id).filter((id) => !BROWSER.includes(id));
   it('has the whole list registered, each with a hunter', () => {
-    expect(SECRETS.length).toBe(34 + 14 + 8);
+    expect(SECRETS.length).toBe(42 + 14 + 8);
     expect(ids.filter((id) => !HUNTS[id])).toEqual([]);
   });
   for (const id of ids) {

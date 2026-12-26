@@ -8,6 +8,8 @@ import './content/kitchen.ts';
 import './content/valley.ts';
 import './content/table.ts';
 import './content/recipes.ts';
+import './content/tricks.ts';
+import './content/shows.ts';
 import { installHush } from './content/kit.ts';
 
 installHush();
