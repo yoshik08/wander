@@ -382,7 +382,7 @@ export class Kit {
     n.connect(bp).connect(e).connect(v.out);
   }
   /** short stab of clenched teeth */
-  stab(now: number, t: number, notes: readonly number[], count: number, gain: number, len: number, bright: number, detune: number): void {
+  stab(now: number, t: number, notes: ArrayLike<number>, count: number, gain: number, len: number, bright: number, detune: number): void {
     const v = this.pool.get(now, 4, gain, -0.18);
     if (!v) return;
     const e = v.gain(0);
@@ -402,7 +402,7 @@ export class Kit {
     b2.connect(g2).connect(e).connect(v.out);
   }
   /** lips on a long note: what is left of the pad when nobody plays offbeats */
-  hold(now: number, t: number, notes: readonly number[], count: number, gain: number, len: number, detune: number): void {
+  hold(now: number, t: number, notes: ArrayLike<number>, count: number, gain: number, len: number, detune: number): void {
     const v = this.pool.get(now, 2, gain, 0.1);
     if (!v) return;
     const e = v.gain(0);

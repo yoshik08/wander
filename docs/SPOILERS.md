@@ -13,9 +13,9 @@ All of it is implemented as plug-ins in `src/sim/content/` through the hooks in 
 | S02 | 1 | Punchbag | Touch the uvula (dangles at 0,132) 3 times within 2.5 s | He retches: every lump comes out, all food jumps up. 12 bars cooldown |
 | S03 | 1 | It's for him | First time the streak reaches 8 in a run | Phone rings. He talks with his mouth full for 3 bars: front teeth snap on syllables, food shakes |
 | S04 | 2 | Hiccups | Swallow 3 things within 1.5 s (drops and crumbs count outside the rush) | Hiccups jolt food and tongue on odd beats until cured: hold the tongue still for 2 bars. Discovered when cured |
-| S05 | 2 | Tooth fairy | Flick one of his own teeth out of the lips | In the next calm valley a fairy visits and puts it back in gold |
+| S05 | 2 | Tooth fairy | Flick one of his own teeth out of the lips | In the next calm valley a fairy visits and puts it back in gold. Once per run (more runs away with the score) |
 | S06 | 2 | The orchard | Swallow a stone | Next run a cherry tree grows from the throat, a little more each run (3 stages). Its cherries can be licked for points; stage 3 fruit is golden |
-| S07 | 2 | Check-up | Lose 4 teeth in one run | A dentist's mirror comes in at the lips. Lick it: all teeth back, and a bill for 25% of the score |
+| S07 | 2 | Check-up | Lose 4 teeth in one run | A dentist's mirror comes in at the lips. Lick it: all teeth back, and a bill for 25% of the score. Once per run |
 | S08 | 2 | Good boy | Flick 4 pieces of good food out in one run | A dog's nose arrives at the lips and eats what you flick out. After 3 treats it stays, and catches the next lump per course before it lodges |
 | S09 | 2 | Return to sender | Flick a cherry bomb out with 1.5 beats or less on the fuse | It goes off in his face. Soot, no eyebrows, 500 x multiplier |
 | S10 | 3 | Her Majesty | Get 3 wasps chewed in one run | The queen comes. Three bites on teeth. Royal jelly: fully healed, big pay |

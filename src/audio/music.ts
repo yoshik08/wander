@@ -8,7 +8,7 @@ import { FLAVOUR_IDS } from '../sim/rules.ts';
 import type { Sim } from '../sim/sim.ts';
 import { STEP } from '../sim/types.ts';
 import { Gulper, Kazoo, Kit, Strings, Whistler } from './band.ts';
-import { Mouth } from './mouth.ts';
+import { HOST_KEYS, Mouth } from './mouth.ts';
 import { between, Pool, ramp, rnd, type Rig } from './rig.ts';
 import {
   BELL_DOUBLE, CLAVE, CLICKS_16, CONGA, CONGA_BUSY, CHORDS_A, FORM, GUIRO, isRest, LEAD_A, SHAKER, SHAKER_FAST, STABS, type Chord,
@@ -333,7 +333,7 @@ export class Music {
     }
     if (sim.course !== this.course) {
       this.course = sim.course;
-      this.key.course(sim.course, HOSTKEY(sim));
+      this.key.course(sim.course, HOST_KEYS[sim.host.id] ?? 0);
       this.chordNow = null;
     }
     // a hair of swing on the in-between sixteenths

@@ -75,7 +75,7 @@ export class Voice {
   }
   osc(wave: OscillatorType | PeriodicWave, f: number, t0: number, t1: number): OscillatorNode {
     const o = this.ctx.createOscillator();
-    if (typeof wave === 'string') o.type = wave;
+    if (typeof wave === 'string') o.type = wave as OscillatorType;
     else o.setPeriodicWave(wave);
     o.frequency.setValueAtTime(f, t0);
     this.run(o, t0, t1);
@@ -374,8 +374,8 @@ export class Bus {
   readonly sfx: GainNode;
   /** a small wet room: the mouth */
   readonly room: ConvolverNode;
-  readonly preTap: AudioNode;
-  readonly outTap: AudioNode;
+  /** sits at the clipper's input */
+  readonly meter: AnalyserNode;
   private readonly head: GainNode;
 
   constructor(ctx: BaseAudioContext) {
@@ -403,9 +403,11 @@ export class Bus {
       send.gain.value = amount;
       from.connect(send).connect(this.room);
     }
-    this.head.connect(comp).connect(clip).connect(ctx.destination);
-    this.preTap = comp;
-    this.outTap = clip;
+    const meter = ctx.createAnalyser();
+    // two thirds of a second, so that polls overlap even at ten frames a second
+    meter.fftSize = 32768;
+    this.head.connect(comp).connect(meter).connect(clip).connect(ctx.destination);
+    this.meter = meter;
   }
   volume(master: number, music: number, sfx: number, muted: boolean, now: number, tau = 0.03): void {
     ramp(this.head.gain, muted ? 0 : HEADROOM * taper(master), now, tau);

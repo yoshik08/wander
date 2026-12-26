@@ -13,12 +13,13 @@ export function lostTooth(s: Sim, i: number): boolean {
 }
 
 // ---------------------------------------------------------------- S05: a tooth posted through the lips
-plug('S05', (_s, r) => ({ r, owed: 0, last: -1, p: null as Prop | null, tooth: -1, at: 0 }), {
+plug('S05', (_s, r) => ({ r, owed: 0, came: false, last: -1, p: null as Prop | null, tooth: -1, at: 0 }), {
   toothLost(st, _s, t) {
     st.last = t.i;
   },
   spit(st, _s, f) {
-    if (f.def.id === 'tooth' && f.data !== GONE) st.owed++;
+    // one visit a run: gold that comes back every course runs away with the score
+    if (f.def.id === 'tooth' && f.data !== GONE && !st.came) st.owed++;
   },
   calm(st, s) {
     if (!st.owed) return;
@@ -31,6 +32,7 @@ plug('S05', (_s, r) => ({ r, owed: 0, last: -1, p: null as Prop | null, tooth: -
     const t = s.teeth[i];
     const p = s.addProp('fairy', t.nx < 0 ? 175 : -175, -300, 0, 6);
     if (!p) return;
+    st.came = true;
     st.p = p;
     st.tooth = i;
     st.at = s.time + 1.3;
@@ -125,7 +127,6 @@ plug('S07', (s) => ({ lost: 0, need: Math.max(1, Math.min(4, Math.floor((16 - s.
       s.restoreTooth(t.i);
       fx(s, 'sparkle', t.x, t.y, 0.6);
     }
-    st.lost = 0;
     const fee = Math.round(s.score * 0.25);
     s.addScore(-fee);
     s.removeProp(p);
