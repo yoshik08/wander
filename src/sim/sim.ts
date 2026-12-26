@@ -33,7 +33,7 @@ export interface Slam {
   mask: number;
   group: number;
   bonus: number;
-  kind: number; // 0 full 1 half 2 front/back 3 roll 4 odd/even 5 extra
+  kind: number; // 0 full 1 half 2 front/back 3 roll 4 odd/even 5 extra 6 nip
 }
 
 export interface ActiveFlavour {
@@ -439,6 +439,18 @@ export class Sim {
     for (const o of this.hooks?.plan ?? []) o.plan!(this, b);
     this.refreshNext();
   }
+  /** From the third course on he nips at wherever the tongue is hanging about. One beat and a quarter of warning, like any other slam. */
+  private nip(): void {
+    const g = this.tongue;
+    if (this.mods.gum || ringK(g.x, g.y, this.ring) < 0.5 || !this.rng.chance(Math.min(0.55, 0.12 + this.course * 0.05))) return;
+    const i = this.nearestTooth(g.x, g.y);
+    let mask = 0;
+    for (let k = i - 1; k <= i + 1; k++) if (k >= 0 && k < TEETH) mask |= 1 << k;
+    const at = Math.round(this.beat) + 1.25;
+    for (const s of this.slams) if (s.on && s.mask & mask && Math.abs(s.beat - at) < 0.7) return;
+    this.addSlam(at, mask, this.groupSeq++, 6);
+    this.refreshNext();
+  }
   clearSlams(from = -1): void {
     for (const s of this.slams) if (s.on && s.beat > from) s.on = false;
     this.refreshNext();
@@ -493,7 +505,7 @@ export class Sim {
   private shave(): void {
     this.lastBandT = 9;
     this.stats.shaves++;
-    const pts = 15 * this.mult * this.mods.shave;
+    const pts = 25 * this.mult * this.mods.shave;
     this.addScore(pts);
     this.emit('shave', this.tongue.x, this.tongue.y, pts);
     for (const o of this.hooks.shave) o.shave!(this);
@@ -719,7 +731,7 @@ export class Sim {
   }
   private cleanSwallow(): void {
     if (!this.lumps.length) return;
-    if (++this.cleanSwallows >= 4) {
+    if (++this.cleanSwallows >= 3) {
       this.cleanSwallows = 0;
       this.unlodge(false);
     }
@@ -1361,7 +1373,7 @@ export class Sim {
       case 'bell':
         this.stats.rings++;
         this.tips++;
-        this.addScore(50 * this.course * this.mult);
+        this.addScore(120 * this.course * this.mult);
         this.emit('ring', p.x, p.y, this.tips, 1);
         for (const o of this.hooks.ring) o.ring!(this, true);
         this.removeProp(p);
@@ -1369,8 +1381,8 @@ export class Sim {
         return;
       case 'golden':
         this.stats.golden++;
-        this.addScore(120 * this.mult * this.mods.score);
-        this.emit('golden', p.x, p.y, Math.round(120 * this.mult * this.mods.score));
+        this.addScore(160 * this.mult * this.mods.score);
+        this.emit('golden', p.x, p.y, Math.round(160 * this.mult * this.mods.score));
         for (const o of this.hooks.golden) o.golden!(this, p);
         this.removeProp(p);
         return;
@@ -1412,6 +1424,7 @@ export class Sim {
       }
     }
     if (this.phase !== 'course' && this.phase !== 'rush') return;
+    if (this.phase === 'course' && this.course >= 3 && h % 2 === 0 && this.barInCourse > 1) this.nip();
     // a course swells as it goes on
     const n = this.course;
     const grow = Math.min(1, this.barInCourse / 14);
@@ -1450,11 +1463,11 @@ export class Sim {
         return;
       }
     }
-    if (this.tongue.swell > 0 && r.chance(0.09)) {
+    if (this.tongue.swell > 0 && r.chance(0.06)) {
       this.serve('milk');
       return;
     }
-    if (this.lumps.length && r.chance(0.12)) {
+    if (this.lumps.length && r.chance(0.15)) {
       this.serve('toast');
       return;
     }
