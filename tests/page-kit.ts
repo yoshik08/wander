@@ -5,6 +5,7 @@
 import { Bot, type BotName } from './bots.ts';
 import { aim, click, playFast, playLive, pointer, stopLive } from './page-driver.ts';
 import { CellGrid, FlashMeter, selfTest } from './flash.ts';
+import { MAX_LOOSE, RUSH_LOOSE } from '../src/sim/sim.ts';
 
 export { aim, click, playFast, playLive, pointer, stopLive, selfTest };
 
@@ -184,8 +185,14 @@ export interface FlashResult {
   cell: number;
 }
 
+/**
+ * The game itself never has more on the table than this. Corrected 2026-12-26: the checks used to serve without end, also in the middle of a
+ * rush, and built heaps that no player can meet. The limits are the game's own constants, not numbers of the check.
+ */
+const room = (): boolean => (dbg().sim.phase === 'rush' ? dbg().sim.looseCount() < RUSH_LOOSE : dbg().sim.freeCount() < MAX_LOOSE);
+
 /** Plays the loudest moments frame by frame, each exactly 1/60 s of game time, and meters every one of them. */
-export async function flashRun(fx: string[], seed: number, sabotage = false): Promise<FlashResult> {
+export async function flashRun(fx: string[], seed: number, sabotage = false, lateRushes = 0): Promise<FlashResult> {
   const d = dbg();
   const cell = 5;
   const ms = 1000 / 60;
@@ -250,7 +257,20 @@ export async function flashRun(fx: string[], seed: number, sabotage = false): Pr
   for (const pair of ['hot,cold', 'mint,bitter', 'fizz,funk']) {
     fresh();
     trigger('chaos', pair);
-    await play(2.6, (i) => i % 10 === 0 && trigger('serve', DINNER[(i / 10) % DINNER.length]));
+    await play(2.6, (i) => i % 10 === 0 && room() && trigger('serve', DINNER[(i / 10) % DINNER.length]));
+  }
+
+  // the same run goes on: faster, with teeth missing and more on the table
+  if (lateRushes) {
+    for (let k = 0; k < lateRushes; k++) {
+      scene = `late rush ${k + 1}`;
+      for (const pair of ['hot,cold', 'mint,bitter', 'fizz,funk', 'sour,metal']) {
+        fresh();
+        trigger('chaos', pair);
+        await play(2.6, (i) => i % 10 === 0 && room() && trigger('serve', DINNER[(i / 10) % DINNER.length]));
+      }
+    }
+    return { frames: n, motion: meter.general.motion, general: best.general, red: best.red, sheet: sheetOf ? sheet(sheetOf, grid.cols, grid.rows) : '', cell };
   }
 
   scene = 'burp and calm';
@@ -271,7 +291,7 @@ export async function flashRun(fx: string[], seed: number, sabotage = false): Pr
     if (i % 24 === 6) trigger('hurt');
     if (i % 24 === 12) bang(((i - 12) / 24) % 3);
     if (i % 40 === 20 && d.sim.lumps.length < 2) trigger('gag', 'potato');
-    if (i % 8 === 0) trigger('serve', DINNER[(i / 8) % DINNER.length]);
+    if (i % 8 === 0 && room()) trigger('serve', DINNER[(i / 8) % DINNER.length]);
   });
 
   scene = 'content effects back to back';

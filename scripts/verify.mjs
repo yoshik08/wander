@@ -91,7 +91,7 @@ try {
 
     // The rest does not care how fast it runs. The longest jobs go first.
     const jobs = [];
-    if (wants('flash')) for (const j of JOBS) jobs.push([`flash ${j.dev.name}${j.calm ? ' calm' : ''}`, () => withBrowser((c) => flash({ ...c, sabotage: sabotage === 'flash' }, j))]);
+    if (wants('flash')) for (const j of JOBS) jobs.push([`flash ${j.dev.name}${j.calm ? ' calm' : ''}${j.late ? ` late ${j.seed}` : ''}`, () => withBrowser((c) => flash({ ...c, sabotage: sabotage === 'flash' }, j))]);
     if (wants('play')) jobs.push(['play desktop', () => withBrowser(desktop)], ['play phone', () => withBrowser(phone)]);
     if (wants('leaks')) jobs.push(['leaks', () => withBrowser(leaks)]);
     if (wants('hunts')) jobs.push(['hunts', () => withBrowser(hunts)], ['hunts shell', () => withBrowser(shell)]);

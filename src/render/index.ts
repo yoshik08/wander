@@ -331,8 +331,8 @@ export function createRenderer(): Renderer {
     for (let i = 0; i < 16 && i < sim.teeth.length; i++) {
       const t = sim.teeth[i];
       const want = t.closed > 0 ? 0 : 34 + t.raise * 9;
-      // down in 60 ms, back up nearly as fast: a slow retreat drags its dark outline over every tooth it passes
-      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 900);
+      // down in 60 ms, back up in 200: a whole mouth of teeth letting go in the same instant is a flash
+      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 250);
     }
 
     for (let i = 0; i < FLAVOUR_IDS.length; i++) {
@@ -468,7 +468,7 @@ export function createRenderer(): Renderer {
         const g = (t.raise - 0.45) / 0.55;
         batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
       }
-      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm ? 0.12 : 0.3));
+      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm || sim.phase === 'rush' ? 0.12 : 0.3));
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
     }
@@ -571,7 +571,7 @@ export function createRenderer(): Renderer {
 
   function face(sim: Sim, view: View): void {
     const now = view.now, p = cam.portrait;
-    const jolt = squash * 14;
+    const jolt = squash * (view.calm ? 2 : sim.phase === 'rush' ? 5 : 14);
     const talk = faceState === 'talk' ? Math.abs(Math.sin(now * 14)) * 9 : 0;
     const snz = faceState === 'sneeze' || faceState === 'hiccup' ? Math.abs(Math.sin(now * 22)) * 10 : 0;
     const exx = p ? 86 : 262, eyy = p ? -320 : -246, r = p ? 23 : 30;
@@ -686,7 +686,7 @@ export function createRenderer(): Renderer {
     // ---- draw
     const dpr = q.scale, s = cam.s;
     const sh = view.calm ? 0 : 1;
-    const sq = squash * (view.calm ? 0.4 : 1);
+    const sq = squash * (view.calm ? 0.15 : sim.phase === 'rush' ? 0.4 : 1); // a rush has enough going on: see the flash limit
     const kx = s * (1 + sq * 0.03), ky = s * (1 - sq * 0.04);
     const vx = cam.cx + camX * sh * s, vy = cam.cy + camY * sh * s + (-30 * s + 30 * ky);
     const hw = cam.w / 2, hh = cam.h / 2;
@@ -799,7 +799,7 @@ export function createRenderer(): Renderer {
         else {
           squash = 1;
           thumped = view.now;
-          knock(0, e.s === 'full' ? 6 : 4, view.now);
+          if (sim.phase !== 'rush') knock(0, e.s === 'full' ? 6 : 4, view.now);
         }
         for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
         break;

@@ -153,8 +153,6 @@ export class Game {
     this.begin(this.makeSim(false));
     this.ui.show('play');
     this.audio.ui('start');
-    // the run is under way before this press has even finished being handled, whatever the screen is busy with
-    this.stepOnce();
     this.lastRestartMs = performance.now() - t0;
   }
   toTitle(): void {

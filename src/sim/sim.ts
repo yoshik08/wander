@@ -25,6 +25,12 @@ const FRONT = 0b0000_1111_1111_0000;
 const BACK = FULL & ~FRONT;
 const ODDS = 0x5555;
 const GRACE = 0.045;
+/** seconds after which loose food is used to garlic and has lost its fizz */
+const STALE = 7;
+/** he cannot get more than this into his mouth at once */
+export const MAX_LOOSE = 24;
+/** pieces of dinner that may still fly about during a rush; the rest turns into crumbs when the bell goes */
+export const RUSH_LOOSE = 6;
 const RS = new Float64Array(1);
 const CLOSED = 0.1;
 
@@ -269,6 +275,15 @@ export class Sim {
     }
     return n;
   }
+  /** dinner that is neither on a tooth nor on the tongue */
+  looseCount(): number {
+    let n = 0;
+    for (let i = 0; i < this.foodHi; i++) {
+      const f = this.foods[i];
+      if (f.alive && f.def.cls !== 'crumb' && f.state !== 'seated' && f.state !== 'carried') n++;
+    }
+    return n;
+  }
   secondsToSlam(i: number): number {
     return ((this.teeth[i].next - this.beat) * 60) / this.bpm;
   }
@@ -459,9 +474,14 @@ export class Sim {
     this.refreshNext();
   }
   refreshNext(): void {
-    for (const t of this.teeth) {
+    // plain counting loops here and in doSlam: iterators would be garbage, sixteen teeth at a time
+    for (let i = 0; i < this.teeth.length; i++) {
+      const t = this.teeth[i];
       let best = Infinity;
-      for (const s of this.slams) if (s.on && s.mask & (1 << t.i) && s.beat < best) best = s.beat;
+      for (let k = 0; k < this.slams.length; k++) {
+        const s = this.slams[k];
+        if (s.on && s.mask & (1 << t.i) && s.beat < best) best = s.beat;
+      }
       t.next = best;
     }
   }
@@ -474,7 +494,8 @@ export class Sim {
     }
     let count = 0;
     let loaded = 0;
-    for (const t of this.teeth) {
+    for (let i = 0; i < this.teeth.length; i++) {
+      const t = this.teeth[i];
       if (!(s.mask & (1 << t.i)) || !t.alive) continue;
       count++;
       t.closed = CLOSED;
@@ -519,7 +540,8 @@ export class Sim {
     const hit = 12 + g.swell * 3;
     let through = -1;
     if (ringK(g.x, g.y, this.ring) > 1 && g.y < LEG_END) through = this.crossing();
-    for (const t of this.teeth) {
+    for (let i = 0; i < this.teeth.length; i++) {
+      const t = this.teeth[i];
       if (!t.alive || !(mask & (1 << t.i))) continue;
       if (t.i === through) return t.i;
       const dx = g.x - t.x;
@@ -1052,11 +1074,13 @@ export class Sim {
         if (f.def.wings) this.fly(f, dt);
         else {
           f.vx += gx * g0 * dt;
-          f.vy += gy * g0 * wt * dt;
+          // crumbs always come down: falling up they would pile up behind the front teeth as one big shimmering heap
+          // and so does anything that has gone stale: however long a flavour lasts, dinner reaches the throat in the end
+          f.vy += (f.def.cls === 'crumb' || (gy < 0 && f.t > STALE) ? Math.abs(gy) : gy) * g0 * wt * dt;
         }
         f.vx *= drag;
         f.vy *= drag;
-        if (m.repel && f.def.cls !== 'crumb') {
+        if (m.repel && f.def.cls !== 'crumb' && f.t < STALE) {
           const dx = f.x - g.x;
           const dy = f.y - g.y;
           const d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1146,7 +1170,7 @@ export class Sim {
       }
       return false;
     }
-    if (this.mods.repel) return false;
+    if (this.mods.repel && f.t < STALE) return false;
     if (f.state === 'flying' && f.t < 0.18) return false;
     if (f.state === 'free' && f.t < 0.12) return false;
     if (this.carried.length >= this.mods.carry) return false;
@@ -1348,7 +1372,19 @@ export class Sim {
         const d2 = dx * dx + dy * dy;
         if (d2 >= rr * rr || d2 < 0.01) continue;
         const d = Math.sqrt(d2);
-        const p = (rr - d) * 0.25;
+        // a heap comes to rest: only real overlap pushes, and rubbing takes the spin and the speed out
+        const deep = rr - d - 1.5;
+        if (deep <= 0) continue;
+        const p = deep * 0.12;
+        a.va *= 0.9;
+        b.va *= 0.9;
+        // they drag each other along, so a heap stops trembling but still falls as fast as its parts
+        const sx = (b.vx - a.vx) * 0.05;
+        const sy = (b.vy - a.vy) * 0.05;
+        a.vx += sx;
+        a.vy += sy;
+        b.vx -= sx;
+        b.vy -= sy;
         a.x -= (dx / d) * p;
         a.y -= (dy / d) * p;
         b.x += (dx / d) * p;
@@ -1421,8 +1457,9 @@ export class Sim {
       }
     }
     if (this.phase === 'rush') {
-      // steady rain over the whole width, however fast the music is: slow and everywhere looks like more than fast and in one stream
-      this.crumbAcc += Math.min(20 + this.course * 1.6, 34) * (30 / this.bpm);
+      // Steady rain over the whole width, however fast the music is. Crumbs per second is a flash limit, not a taste: every gold crumb that
+      // crosses the dark mouth is a flicker for what lies behind it, and 34 a second lit up every spot 2.7 times a second on their own.
+      this.crumbAcc += Math.min(11 + this.course * 0.7, 17) * (30 / this.bpm);
       while (this.crumbAcc >= 1) {
         this.crumbAcc--;
         const x = this.rng.range(-96, 96);
@@ -1450,6 +1487,7 @@ export class Sim {
     const r = this.rng;
     const c = this.courseDef;
     const n = this.course;
+    if (this.freeCount() >= MAX_LOOSE) return;
     for (const o of this.hooks.serve) if (o.serve!(this)) return;
     let loudOut = false;
     let hazards = 0;
@@ -1551,7 +1589,8 @@ export class Sim {
       }
       this.startRush();
     }
-    const want = Math.min(204, (this.host.bpm + (this.course - 1) * 6 + this.tips * 3.5 + Math.min(this.bar, 90) * 0.32) * this.mods.tempo);
+    // the rush plays its own rhythm and must not flicker: at most 168, however late it is
+    const want = Math.min(this.phase === 'rush' ? 168 : 204, (this.host.bpm + (this.course - 1) * 6 + this.tips * 3.5 + Math.min(this.bar, 90) * 0.32) * this.mods.tempo);
     this.bpm += (want - this.bpm) * 0.5;
     this.emit('bar', 0, 0, this.bar, this.bpm);
     for (const o of this.hooks.bar) o.bar!(this);
@@ -1577,6 +1616,17 @@ export class Sim {
     this.clearSlams(b);
     this.planBar(b);
     this.emit('rush', 0, 0, this.course);
+    // leftovers burst into crumbs: a rush opens with a payout, and the arena is clear enough to read
+    let loose = this.looseCount();
+    for (let i = this.foodHi - 1; i >= 0 && loose > RUSH_LOOSE; i--) {
+      const f = this.foods[i];
+      if (!f.alive || (f.state !== 'free' && f.state !== 'flying') || (f.def.cls !== 'food' && f.def.cls !== 'loud') || f.data !== 0) continue;
+      const { x, y } = f;
+      this.kill(f);
+      loose--;
+      for (const side of [-1, 1]) this.spawnFood('crumb', x + side * 6, y, side * 90, -140);
+      this.emit('odd', x, y, 0, 0, 'morph');
+    }
   }
   private flow(): void {
     if (this.phase === 'rush' && this.beat >= this.phaseEnd) {

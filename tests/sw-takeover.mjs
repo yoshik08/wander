@@ -1,14 +1,13 @@
 // Does a returning player of the old game see the new one? One real browser profile, one address, three deploys.
 //   node tests/sw-takeover.mjs            builds the current source and the old game (branch meadow), then checks
 //   node tests/sw-takeover.mjs <dist>     uses a build that already exists
-import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { browserOptions, ROOT } from '../scripts/lib.mjs';
+import { browserOptions, chromium, ROOT } from '../scripts/lib.mjs';
 
 const TMP = mkdtempSync(path.join(tmpdir(), 'mouthfeel-sw-'));
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', png: 'image/png', woff2: 'font/woff2' };

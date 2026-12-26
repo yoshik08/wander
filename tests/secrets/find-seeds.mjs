@@ -1,4 +1,4 @@
-// node tests/secrets/find-seeds.mjs [ids=S01,S02] [tries=200] [keep=2]   -> writes seeds.json
+// node tests/secrets/find-seeds.mjs [ids=S01,S02] [tries=200] [keep=2] [workers=all]   -> writes seeds.json
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import os from 'node:os';
@@ -14,6 +14,7 @@ if (!isMainThread) {
   const ids = arg.ids ? arg.ids.split(',') : Object.keys(HUNTS).filter((k) => /^[SRP]\d\d$/.test(k));
   const tries = Number(arg.tries ?? 200);
   const keep = Number(arg.keep ?? 2);
+  const workers = Math.max(1, Math.min(os.cpus().length, Number(arg.workers ?? os.cpus().length)));
   const jobs = ids.map((id) => ({ id, next: 1, got: [], why: {} }));
   const take = () => {
     const open = jobs.filter((j) => j.got.length < keep && j.next <= tries);
@@ -21,7 +22,7 @@ if (!isMainThread) {
     const j = open.sort((a, b) => a.next - b.next)[0];
     return { id: j.id, seed: j.next++ };
   };
-  await Promise.all(Array.from({ length: os.cpus().length }, () => new Promise((ok, no) => {
+  await Promise.all(Array.from({ length: workers }, () => new Promise((ok, no) => {
     const w = new Worker(new URL(import.meta.url));
     const feed = () => {
       const job = take();

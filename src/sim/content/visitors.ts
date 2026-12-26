@@ -247,7 +247,10 @@ plug('S14', (_s, r) => ({ r, done: false, n: 0, p: null as Prop | null, say: 0 }
     if (!p) return;
     for (let c = 0; c < s.carried.length; c++) {
       const f = s.foods[s.carried[c]];
-      if (f.def.cls === 'hazard' || Math.hypot(f.x - p.x, f.y - p.y) > p.r + f.def.r + 3) continue;
+      const dx = f.x - p.x;
+      const dy = f.y - p.y;
+      const reach = p.r + f.def.r + 3;
+      if (f.def.cls === 'hazard' || dx * dx + dy * dy > reach * reach) continue;
       s.kill(f);
       s.appetite++;
       st.n++;

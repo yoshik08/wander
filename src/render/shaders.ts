@@ -137,7 +137,8 @@ void main() {
       k.b *= 1.0 - 0.6 * uFxA.y;
     }
     if (uFxA.z > 0.0) {
-      float n = (p.x + p.y * 0.8) * 0.085;
+      // the hatching stays on the paper while the face moves under it: fine lines that jump by a pixel flicker all over
+      float n = (gl_FragCoord.x - gl_FragCoord.y * 0.8) / uPx * 0.08;
       float tone = 0.16 + 0.5 * k.b + 0.06 * sin(p.x * 0.03) ;
       k.b = max(k.b * 0.4, clamp((tone * uFxA.z - abs(fract(n) - 0.5)) * uPx * 6.0 + 0.5, 0.0, 1.0));
     }

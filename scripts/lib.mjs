@@ -1,9 +1,12 @@
 // Shared by verify, capture and the end-to-end tests: production preview server on a free port, headless browser, bots in the page.
 import { build, preview } from 'vite';
-import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Playwright decides where its browsers live while it is being imported, so on Windows this has to be set first.
+if (process.platform === 'win32') process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
+export const { chromium } = await import('playwright-core');
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -18,7 +21,6 @@ export function browserOptions() {
   const exe = process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH) ? process.env.CHROME_PATH : undefined;
   const args = ['--autoplay-policy=user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info', '--mute-audio'];
   if (process.platform === 'win32') {
-    process.env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
     return { headless: true, channel: 'chromium', args: [...args, '--enable-gpu', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=d3d11'] };
   }
   return { headless: true, executablePath: exe, args: [...args, '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] };
