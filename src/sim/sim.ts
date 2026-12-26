@@ -1050,7 +1050,9 @@ export class Sim {
       }
       if (f.state === 'free') {
         if (this.cough > 0 && f.y > 40 && f.def.cls !== 'drop') f.vy -= 900 * dt * Math.min(1, (f.y - 40) / 60);
-        const wt = f.def.weight ?? 1;
+        // nothing floats about for ever: after a few seconds it goes soft, gets heavy and stops running from you
+        const stale = f.t > 7 ? 1 + (f.t - 7) * 0.35 : 1;
+        const wt = (f.def.weight ?? 1) * stale;
         if (f.def.wings) this.fly(f, dt);
         else {
           f.vx += gx * g0 * dt;
@@ -1063,7 +1065,7 @@ export class Sim {
           const dy = f.y - g.y;
           const d = Math.sqrt(dx * dx + dy * dy) || 1;
           if (d < 84) {
-            const p = (1 - d / 84) * 2900 * dt;
+            const p = ((1 - d / 84) * 2900 * dt) / (stale * stale);
             f.vx += (dx / d) * p;
             f.vy += (dy / d) * p;
           }
