@@ -1,20 +1,19 @@
 {
-  "name": "MEADOW",
-  "short_name": "MEADOW",
-  "description": "An endless, cozy nature exploration world.",
-  "start_url": "/wander/",
-  "scope": "/wander/",
+  "name": "MOUTHFEEL",
+  "short_name": "Mouthfeel",
+  "description": "You are the tongue in a stranger's mouth, and he will not stop eating.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#2d4c28",
-  "theme_color": "#416b3c",
-  "categories": ["games", "nature", "exploration"],
+  "background_color": "#1d1330",
+  "theme_color": "#1d1330",
+  "categories": ["games"],
   "icons": [
-    {
-      "src": "/wander/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
