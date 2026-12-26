@@ -16,7 +16,20 @@
 - Bots, median: random 14 s, beginner 89 s, cautious 144 s, greedy 107 s, skilled 249 s. No cause of death above 40 % overall.
 
 ## Critiques
-Five cold rounds so far. Rounds 2 to 5 were done by a parallel cloud session and merged here: doomed teeth turn lime with spikes, titles sit on
+Scores out of 5 from new agents that only saw screenshots:
+
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| originality | 5 | 5 | 5 | 5 | 5 |
+| readability at peak | 2 | 2 | 2 | 3 | 3 |
+| chaos / calm | 4 | 3 | 4 | 4 | 3 |
+| phone layout | 3 | 3 | 3 | 4 | 4 |
+| polish | 4 | 4 | 4 | 4 | 4 |
+
+The "rush" picture and the burst in rounds 2 to 5 were taken as a rush was ending, 16 ms apart. `scripts/capture.mjs` now waits for a bite in the
+middle of a fresh rush and spaces the burst 80 ms apart.
+
+Rounds 2 to 5 were done by a parallel cloud session and merged here: doomed teeth turn lime with spikes, titles sit on
 the moustache, the bell meter is at the top, solid mint cards, quieter calm, clearer death card. The extra round is in too: 42 secrets now, four rare events.
 From that session two changes were left out on purpose: a flash meter that counts quick reversals as one event, and a first step inside the
 key press. The stricter versions stay, and the game passes them.

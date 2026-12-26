@@ -397,7 +397,8 @@ export class Sim {
 
   addSlam(beat: number, mask: number, group: number, kind: number, bonus = 1): void {
     if (!mask) return;
-    for (const s of this.slams) {
+    for (let k = 0; k < this.slams.length; k++) {
+      const s = this.slams[k];
       if (s.on) continue;
       s.on = true;
       s.beat = beat;

@@ -15,7 +15,7 @@ Lick food. Wipe it on teeth. Be elsewhere when they shut.
 | Keyboard | arrows or WASD | Space |
 | Gamepad | left stick | A |
 
-![On a phone: a quiet start, a rush, and the calm after it](docs/screenshots/phone.png)
+![The same rush on a phone](docs/screenshots/phone.png)
 
 White edges hurt. Orange spikes mean those teeth are about to shut. Gold is dinner. Whatever you swallow changes the rules. `Esc` pauses, `M` mutes.
 

@@ -1,5 +1,5 @@
 // npm run capture -- <dir> [--shots] [--skip-build]
-// Seeded, lockstep pictures of the production build. --shots also writes four of them to docs/screenshots/.
+// Seeded, lockstep pictures of the production build. --shots also writes the three README pictures to docs/screenshots/.
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DESKTOP, PHONE, ROOT, injectKit, launch, openGame, startServer } from './lib.mjs';
@@ -28,17 +28,33 @@ const roll = async ({ n }) => {
     if (i % 4 === 3) await new Promise((ok) => requestAnimationFrame(ok));
   }
 };
+/** On to the thick of it: crumbs everywhere, teeth about to shut, dinner in play. Falls back to wherever half a rush leads. */
+const toPeak = async () => {
+  const d = __GAME_DEBUG__;
+  const hand = window.__HAND__;
+  for (let i = 0; i < 260 && d.mode === 'play' && d.sim.phase === 'rush'; i++) {
+    if (i % 25 === 0 && d.sim.looseCount() < 6) __KIT__.trigger('serve', ['steak', 'cherry', 'toast', 'sausage'][(i / 25) % 4]);
+    hand.frame();
+    const s = d.sim;
+    const crumbs = s.foods.filter((f) => f.alive && f.def.cls === 'crumb').length;
+    if (i > 90 && crumbs >= 14 && s.teeth.filter((t) => t.raise > 0.7 && t.closed <= 0).length >= 3) return;
+    if (i % 4 === 3) await new Promise((ok) => requestAnimationFrame(ok));
+  }
+};
 const SCENES = {
   title: null,
   early: { pre: 4, frames: 300 },
   flavours: { pre: 20, frames: 130, trig: [['flavour', 'sour'], ['flavour', 'hot']] },
-  rush: { pre: 24, frames: 270, trig: [['course', '6'], ['flavour', 'fizz'], ['rush', '']] },
+  // 'chaos' always starts a fresh rush; plain 'rush' does nothing when one is already ending, and the picture then showed the lull after it
+  rush: { pre: 24, frames: 60, trig: [['chaos', 'hot,sour']], peak: true },
   calm: { pre: 24, frames: 90, trig: [['rush', '']], toCalm: true },
   death: { pre: 20, frames: 180, die: true },
 };
 
 async function shoot(browser, url, dev, name, scene) {
   const p = await openGame(browser, url, dev);
+  // the slips name what was discovered, and the pictures in the README must not
+  if (process.argv.includes('--shots')) await p.addStyleTag({ content: '.slips { display: none !important }' });
   const file = (s) => path.join(out, `${dev.name}-${s}.png`);
   if (!scene) await p.waitForTimeout(900);
   else {
@@ -53,6 +69,7 @@ async function shoot(browser, url, dev, name, scene) {
     }, scene);
     if (scene.toCalm) await p.evaluate(() => __KIT__.playFast('skilled', 5, 40, (d) => d.sim.phase === 'calm'));
     await p.evaluate(roll, { n: scene.frames });
+    if (scene.peak) await p.evaluate(toPeak);
     if (scene.die) {
       await p.evaluate(() => {
         const d = __GAME_DEBUG__;
@@ -65,11 +82,11 @@ async function shoot(browser, url, dev, name, scene) {
   }
   await p.screenshot({ path: file(name), timeout: 120000 });
   if (name === 'rush') {
-    // six consecutive frames with the flavour changing under them
+    // six frames, 80 ms of game time apart, with the flavour changing under them
     await p.evaluate(() => __KIT__.trigger('flavour', 'cold'));
     for (let i = 0; i < 6; i++) {
       if (i === 2) await p.evaluate(() => __KIT__.trigger('flavour', 'mint'));
-      await p.evaluate(roll, { n: 1 });
+      await p.evaluate(roll, { n: 5 });
       await p.screenshot({ path: file(`burst${i}`), timeout: 120000 });
     }
   }
@@ -86,7 +103,7 @@ try {
   if (args.includes('--shots')) {
     const docs = path.join(ROOT, 'docs', 'screenshots');
     mkdirSync(docs, { recursive: true });
-    for (const s of ['phone-title', 'phone-rush', 'desktop-flavours', 'desktop-rush']) copyFileSync(path.join(out, `${s}.png`), path.join(docs, `${s}.png`));
+    for (const [from, to] of [['desktop-title', 'title'], ['desktop-rush', 'rush'], ['phone-rush', 'phone']]) copyFileSync(path.join(out, `${from}.png`), path.join(docs, `${to}.png`));
   }
   console.log(`pictures in ${out}`);
 } finally {

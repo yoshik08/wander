@@ -12,7 +12,8 @@ plug('S35', () => ({ at: new Float64Array(16).fill(-99), course: 0, shine: 0 }),
     const g = s.tongue;
     let alive = 0;
     let n = 0;
-    for (const t of s.teeth) {
+    for (let i = 0; i < s.teeth.length; i++) {
+      const t = s.teeth[i];
       if (!t.alive) continue;
       alive++;
       const dx = g.x - t.x;
@@ -43,7 +44,7 @@ plug('S36', () => ({ done: false, uid: 0, dir: 0, flips: 0, since: 0 }), {
   step(st, s) {
     if (st.done) return;
     let n = -1;
-    for (const i of s.carried) if (s.foods[i].def.id === 'cherry') n = i;
+    for (let k = 0; k < s.carried.length; k++) if (s.foods[s.carried[k]].def.id === 'cherry') n = s.carried[k];
     if (n < 0) {
       st.uid = st.flips = st.dir = 0;
       return;
