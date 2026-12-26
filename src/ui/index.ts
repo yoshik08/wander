@@ -13,7 +13,7 @@ import { createMouths, createSettings, type Panel } from './panels.ts';
 
 const HOOK = 'You are the tongue in a stranger’s mouth, and he will not stop eating.';
 const GO = 'Tap or press anything';
-const STEPS = ['Lick food.', 'Wipe it on teeth.', 'Be elsewhere when they shut.'];
+const STEPS = [matchMedia('(pointer: coarse)').matches ? 'Drag a thumb to lick food.' : 'Lick food.', 'Wipe it on teeth.', 'Lime teeth bite. Be elsewhere.'];
 const RULES = (): HTMLElement => h('ol', 'steps', ...STEPS.map((s) => h('li', '', s)));
 
 /** Modak advance widths in em, so that a verdict can be set as large as the bill allows without measuring anything. */
@@ -108,6 +108,8 @@ export function createUi(): Ui {
 
   // ------------------------------------------------------------------ slips and the readout
   const slips = h('div', 'slips');
+  /** first runs on a touch screen: where the thumb goes. Fades by itself, never in the way of a finger. */
+  const thumb = h('p', 'thumb', 'Drag here');
   const waiting: [string, string][] = [];
   let showing = 0;
   const nextSlip = (): void => {
@@ -305,7 +307,7 @@ export function createUi(): Ui {
       });
       const back = h('div', 'back');
       back.addEventListener('click', close);
-      root.replaceChildren(title, dead, pause, bPause, slips, back, panels.codex.el, panels.settings.el, panels.mouths.el, readout, news);
+      root.replaceChildren(title, dead, pause, bPause, slips, back, thumb, panels.codex.el, panels.settings.el, panels.mouths.el, readout, news);
       root.dataset.mode = mode;
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('gamepadconnected', () => (padSeen = true));
@@ -328,6 +330,7 @@ export function createUi(): Ui {
         fillBill(summary);
       }
       root.dataset.mode = m;
+      thumb.hidden = m !== 'play' || save.runs > 2 || !matchMedia('(pointer: coarse)').matches;
       if (m === 'pause') bResume.focus({ preventScroll: true });
     },
     refresh(data) {

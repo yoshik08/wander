@@ -5,7 +5,7 @@ export const PINK = { base: '#ff3f7d', light: '#ff8fb0', dark: '#c21f59', deep: 
 export const WHITE = '#fff6df';
 export const GOLD = '#ffc21f';
 /** the bite warning, and nothing else. Just short of a saturated red on purpose: those may not flash */
-export const ALARM = '#ff7f45';
+export const ALARM = '#d3ff3f'; // the one danger colour: spikes and doomed teeth share it
 /** a tooth about to shut: as bright as an ordinary tooth (0.87 against 0.92), so the change of colour is loud but is no flash */
 export const DOOMED = '#d8ff4a';
 export const INK = '#1d1330';
@@ -35,7 +35,7 @@ export const HOST_INKS: Record<string, Inks> = {
 };
 export const FLAVOUR_INKS: Record<FlavourId, Inks> = {
   hot: { skin: '#b8481f', shade: '#7c2a13', light: '#e2803c', mouth: '#36101a', gum: '#672319' },
-  sour: { skin: '#aebb2b', shade: '#768414', light: '#dbe663', mouth: '#263511', gum: '#50621a' },
+  sour: { skin: '#3f7d4c', shade: '#265536', light: '#79b57c', mouth: '#1c3322', gum: '#33593b' }, // pickle, not lemon: lime means that a tooth is about to shut
   cold: { skin: '#9fd0e8', shade: '#639fc4', light: '#d6eff9', mouth: '#1b3c63', gum: '#2f6390' },
   fizz: { skin: '#3f6ddb', shade: '#2747a0', light: '#86a9fb', mouth: '#101c50', gum: '#29408f' },
   sweet: { skin: '#9a63c4', shade: '#693c91', light: '#caa0e6', mouth: '#2c1145', gum: '#55297a' },

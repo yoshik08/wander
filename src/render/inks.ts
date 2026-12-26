@@ -106,8 +106,8 @@ export class Press {
   private compose(): void {
     const h = HOST5[this.hostId];
     const a = this.newest >= 0 ? FLAV5[FLAVOUR_IDS[this.newest]] : h;
-    const b = this.oldest >= 0 ? FLAV5[FLAVOUR_IDS[this.oldest]] : a;
-    let w: Set5 = { skin: a.skin, shade: a.shade, light: a.light, mouth: b.mouth, gum: b.gum };
+    // flavours repaint his face, never the floor you play on: whatever happens, the arena keeps one colour
+    let w: Set5 = { skin: a.skin, shade: a.shade, light: a.light, mouth: h.mouth, gum: h.gum };
     const m = (x: Set5, t: number, to: Rgb): Set5 => ({
       skin: mix(x.skin, to, t), shade: mix(x.shade, to, t), light: mix(x.light, to, t), mouth: mix(x.mouth, to, t * 0.5), gum: mix(x.gum, to, t),
     });

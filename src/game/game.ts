@@ -137,6 +137,7 @@ export class Game {
     this.freeze = 0;
     this.slow = 1;
     this.found = [];
+    this.later.length = 0;
     this.newHabits = [];
     this.view.deadFor = 0;
     this.view.best = this.daily ? (this.save.daily[this.daily] ?? 0) : (this.save.bestBy[sim.host.id] ?? 0);
@@ -387,6 +388,9 @@ export class Game {
       case 'ring':
         if (e.b) this.hold(0.06);
         break;
+      case 'calm':
+        this.tellLater();
+        break;
       case 'flavour':
         this.hold(0.05);
         this.save.flavours[e.s] = (this.save.flavours[e.s] ?? 0) + 1;
@@ -406,12 +410,22 @@ export class Game {
         break;
     }
   }
+  private readonly later: string[] = [];
+  private tellLater(): void {
+    for (const id of this.later) {
+      const d = SECRETS.find((x) => x.id === id);
+      if (d) this.ui.toast(d.name, d.line);
+    }
+    this.later.length = 0;
+  }
   private found1(id: string): void {
     if (!noteDiscovery(this.save, id)) return;
     this.found.push(id);
     persist(this.save);
     const d = SECRETS.find((x) => x.id === id);
-    this.ui.toast(d ? d.name : id, d ? d.line : 'He has never done that before.');
+    // nobody can read and dodge: what turns up during dinner is told in the calm after it, or on the bill. The sound comes at once.
+    if (this.view.mode === 'play' && this.sim.phase !== 'calm') this.later.push(id);
+    else this.ui.toast(d ? d.name : id, d ? d.line : 'He has never done that before.');
     this.audio.ui('unlock');
   }
   private hold(sec: number): void {

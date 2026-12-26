@@ -111,7 +111,8 @@ Not pixel art, not neon, not gradients. A cheap three-ink screenprint of a very 
   - **PINK is you.** The tongue is the only pink object in the game.
   - **WHITE bites.** Teeth, and a jagged white sticker edge on everything that hurts.
   - **GOLD is dinner.** Everything you want has a gold sticker edge.
-  - One warning on top: teeth that shut within 0.6 seconds turn lime and grow orange-red spikes. Nothing else uses that pair.
+  - One warning on top: teeth that shut within 0.6 seconds turn lime; empty ones grow lime spikes as the bite gets closer. One danger colour, and nothing else wears it, no flavour either.
+  - The mouth keeps its host's colour. Flavours flood the face around it, and say in one line what they do.
 - **House inks** (Dennis): ink `#1d1330`, skin teal `#1f8a7d` / shade `#14635f` / light `#58b9a2`, mouth `#26153f`, gum `#4a2b70`, paper `#f3e3c3`.
   Tongue `#ff3f7d`, tooth `#fff6df`, gold `#ffc21f`. Flavours and mouths swap every ink *except* the three reserved ones.
 - **Shapes:** fat, wobbly, hand-cut. Ink outlines of uneven width. No straight lines except on teeth cracks and cutlery.

@@ -29,6 +29,10 @@ Scores out of 5 from new agents that only saw screenshots:
 The "rush" picture and the burst in rounds 2 to 5 were taken as a rush was ending, 16 ms apart. `scripts/capture.mjs` now waits for a bite in the
 middle of a fresh rush and spaces the burst 80 ms apart.
 
+Rounds 6 and 7 saw a real rush for the first time: originality 5, readability 2 then 3, chaos / calm 4, phone 3, polish 4. Fixed after them: one danger
+colour (lime) for teeth and spikes and no flavour in lime, the mouth keeps its colour while flavours repaint the face, dinner on dark plates, flavours
+say what they do, discovery slips wait for the calm or the bill, a "Drag here" mark on phones, a readable title line.
+
 Rounds 2 to 5 were done by a parallel cloud session and merged here: doomed teeth turn lime with spikes, titles sit on
 the moustache, the bell meter is at the top, solid mint cards, quieter calm, clearer death card. The extra round is in too: 42 secrets now, four rare events.
 From that session two changes were left out on purpose: a flash meter that counts quick reversals as one event, and a first step inside the

@@ -691,7 +691,7 @@ export class Sim {
       const dy = o.y - y;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
       if (d < 170) {
-        const p = (1 - d / 170) * 420;
+        const p = (1 - d / 170) * 250;
         o.vx += (dx / d) * p;
         o.vy += (dy / d) * p;
       }
@@ -843,7 +843,7 @@ export class Sim {
     const beat0 = this.beat;
     this.beat += (dt * this.bpm) / 60;
     if (Math.abs(this.ring - this.ringTo) > 0.0005) {
-      this.ring += (this.ringTo - this.ring) * Math.min(1, dt * 6);
+      this.ring += (this.ringTo - this.ring) * Math.min(1, dt * 3);
       this.placeTeeth();
     }
     for (const t of this.teeth) {
@@ -1480,7 +1480,7 @@ export class Sim {
     if (this.phase === 'rush') {
       // Steady rain over the whole width, however fast the music is. Crumbs per second is a flash limit, not a taste: every gold crumb that
       // crosses the dark mouth is a flicker for what lies behind it, and 34 a second lit up every spot 2.7 times a second on their own.
-      this.crumbAcc += Math.min(9 + this.course * 0.4, 12) * (30 / this.bpm);
+      this.crumbAcc += Math.min(7 + this.course * 0.3, 9) * (30 / this.bpm);
       while (this.crumbAcc >= 1) {
         this.crumbAcc--;
         const x = this.rng.range(-96, 96);
