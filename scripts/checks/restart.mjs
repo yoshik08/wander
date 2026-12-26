@@ -114,7 +114,10 @@ export async function leaks({ browser, url, report, sabotage = '' }) {
       return { used: low, nodes: m.Nodes, listeners: m.JSEventListeners };
     };
 
-    await round(1000); // the first warm run
+    // Warm up on every flavour once. The engine compiles the code of a flavour when it is first met, and counting that as growth hid how flat
+    // the curve is afterwards (2026-12-26: 4.7 MB at first, 5.3 after 20 restarts, 5.4 after 60). The limit is unchanged, so a real leak
+    // now has less to hide behind.
+    for (let i = 0; i < 13; i++) await round(988 + i);
     const base = await round(1001);
     const h0 = await heap();
     let last = base;

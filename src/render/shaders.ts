@@ -7,9 +7,9 @@
 
 /** ink sets a plate can be printed with. Order matters: it is the index into uPal. */
 export const Z = {
-  skin: 0, lip: 1, gum: 2, mouth: 3, tooth: 4, gold: 5, tongue: 6, hair: 7, eye: 8, paper: 9, tint: 10,
+  skin: 0, lip: 1, gum: 2, mouth: 3, tooth: 4, gold: 5, tongue: 6, hair: 7, eye: 8, paper: 9, tint: 10, alarm: 11,
 } as const;
-export const ZONES = 11;
+export const ZONES = 12;
 
 /** what a sprite is */
 export const M = { color: 0, plate: 1, eye: 2, flat: 3 } as const;

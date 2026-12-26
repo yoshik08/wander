@@ -15,6 +15,12 @@
 - Flashes per second, limit 3: see the last `.verify/report.json`; readings vary by about half a flash between runs, so aim for 2.5 or less.
 - Bots, median: random 14 s, beginner 89 s, cautious 144 s, greedy 107 s, skilled 249 s. No cause of death above 40 % overall.
 
+## Critiques
+Five cold rounds so far. Rounds 2 to 5 were done by a parallel cloud session and merged here: doomed teeth turn lime with spikes, titles sit on
+the moustache, the bell meter is at the top, solid mint cards, quieter calm, clearer death card. The extra round is in too: 42 secrets now, four rare events.
+From that session two changes were left out on purpose: a flash meter that counts quick reversals as one event, and a first step inside the
+key press. The stricter versions stay, and the game passes them.
+
 ## Found and fixed on 2026-12-26
 - The flash check only ever looked at one run. Other runs and later rushes reached 6.5 a second on desktop. It now covers four more runs with
   late rushes. Fixed by: food settles instead of trembling, about a third of the crumbs at three times the value, leftovers burst into crumbs at the bell, hatching
@@ -32,7 +38,7 @@
 Frame rate on a real phone, how it feels on touch, how it sounds.
 
 ## Next
-1. Second critique, extra juice round, third critique, fresh screenshots for the README.
+1. Owner's own play test, then tuning from that.
 2. More flash headroom on desktop if anything visual is added: rerun `node scripts/verify.mjs --only=flash` after every visual change.
 
 Owner's requests: keep usage low, Sonnet subagents only, few at a time, no tests while the owner is playing on this PC, at most six test pages at once.

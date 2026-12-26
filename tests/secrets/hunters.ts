@@ -357,6 +357,60 @@ export const HUNTS: Record<string, Hunt> = {
     const any = s.teeth.some(cherry);
     return k.load(s, id('cherry'), any ? (t) => cherry(s.teeth[t.i - 1]) || cherry(s.teeth[t.i + 1]) : (t) => t.i > 1 && t.i < 14);
   }, { max: 700 }),
+  S35: {
+    max: 200,
+    make: () => (s) => {
+      if (s.phase !== 'calm') return null;
+      // round the inside of the arch, there and back
+      const n = Math.floor(s.time * 14) % 30;
+      const t = s.teeth[n < 16 ? n : 30 - n];
+      return { x: t.x - t.nx * 30, y: t.y - t.ny * 30, raw: true, speed: 1700 };
+    },
+  },
+  S36: secret((s, k) => {
+    if (!cargo(s).some((f) => f.def.id === 'cherry')) return k.fetch(s, id('cherry'));
+    return { x: Math.floor(s.time * 7) % 2 ? 32 : -32, y: 45, speed: 800 };
+  }, { max: 700 }),
+  S37: secret((s, k) => {
+    const bell = s.findProp('bell');
+    if (!bell) return null;
+    if (cargo(s).some((f) => f.def.cls === 'hazard')) return k.outside(s, bell.x, bell.y);
+    return k.fetch(s, (f) => f.def.cls === 'hazard') ?? at(0, 40);
+  }, { max: 700, bell: false }),
+  S38: {
+    max: 600,
+    make: () => {
+      let uid = 0;
+      let wound = false;
+      return (s, k) => {
+        const g = s.tongue;
+        const held = cargo(s).find((f) => f.def.cls === 'food' || f.def.cls === 'loud');
+        if (held) {
+          uid = held.uid;
+          // a short toss from low down, then go after it before it finds the lips
+          if (g.y > 120 && Math.abs(g.x) < 30) wound = true;
+          if (!wound) return { x: 0, y: 140, speed: 700 };
+          const go = g.y < 105;
+          if (go) wound = false;
+          return { x: 0, y: 40, raw: true, act: go, speed: 900 };
+        }
+        const f = s.foods.find((q) => q.alive && q.uid === uid && free(q));
+        if (f) return { x: clamp(f.x, -90, 90), y: Math.max(-130, f.y + f.vy * 0.05), raw: true, speed: 1700 };
+        return k.fetch(s, (q) => q.def.cls === 'food' || q.def.cls === 'loud');
+      };
+    },
+  },
+  S39: secret((s) => {
+    const p = s.findProp('duck');
+    return p ? { x: p.x, y: p.y, raw: true, speed: 1200 } : null;
+  }),
+  S40: secret((s) => {
+    const p = s.findProp('fork');
+    if (!p) return null;
+    return s.time < (p.data || 0) ? at(0, 40) : { x: p.x, y: p.y, raw: true, speed: 1300 };
+  }),
+  S41: secret((s, k) => (s.odd.S41?.on ? k.load(s, edible) : null)),
+  S42: secret((s, k) => (s.odd.S42?.on ? k.load(s, edible) : null)),
 
   R01: recipe('sherbet', 'mintleaf'),
   R02: recipe('chilli', 'lolly'),
@@ -380,7 +434,7 @@ export const HUNTS: Record<string, Hunt> = {
   P05: pairing('cheese', 'biscuit'),
   P06: pairing('steak', 'carrot', 'broccoli'),
   P07: pairing('milk', 'biscuit'),
-  P08: pairing('cheese', 'toast', 'grape'),
+  P08: pairing('cheese', 'toast'),
 };
 
 // ------------------------------------------------------------------ playing

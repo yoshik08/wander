@@ -1,7 +1,7 @@
 /** WebGL2 renderer: one man, printed. Everything per frame goes through two preallocated buffers. */
 import type { Camera, Quality, Renderer, RenderStats, View } from '../contracts.ts';
 import type { Sim } from '../sim/sim.ts';
-import type { Food, SimEvent } from '../sim/types.ts';
+import type { Food, SimEvent, Tooth } from '../sim/types.ts';
 import { ART, bake } from '../art/index.ts';
 import { FLAVOUR_IDS, HABITS, HOSTS } from '../sim/rules.ts';
 import { THROAT_Y } from '../sim/ring.ts';
@@ -12,12 +12,12 @@ import { faceJobs, MAP, paintFace } from './face.ts';
 import { C_GOLD, C_INK, C_PAPER, FLAV_TINT, mix, pack, P_INK, Press, rgb, type Wash } from './inks.ts';
 import { FACE_FS, FACE_VS, M, MESH_FS, MESH_VS, PAPER_FS, PAPER_VS, SPRITE_FS, SPRITE_VS, Z } from './shaders.ts';
 import { flesh, floor, lips, Mesh, MESH_STRIDE, pose, tongue, tip, tx, ty, upperGum } from './mesh.ts';
-import { INK, MINT, PAPER, WHITE } from '../art/palette.ts';
+import { INK, MINT, ALARM, PAPER } from '../art/palette.ts';
 
 const PMAX = 1400;
 const LIP_BASE = 56, LIP_K = 0.72;
 const T_MINT = pack(rgb(MINT)), T_PAPER = pack(rgb(PAPER)), T_INK = pack(rgb(INK)), T_GOLD = pack(C_GOLD);
-const T_WHITE = pack(rgb(WHITE));
+const T_ALARM = pack(rgb(ALARM));
 const T_GREEN = pack(rgb('#8cc152')), T_AQUA = pack(rgb('#63c7e8')), T_ORANGE = pack(rgb('#f08a24')), T_MEAT = pack(rgb('#a5603c')), T_LILAC = pack(rgb('#b28fe0'));
 const T_SPIT = pack(mix(C_PAPER, rgb('#63c7e8'), 0.45)), T_DARK = pack(mix(C_INK, rgb(MINT), 0.2));
 const CRUMBS = [T_GOLD, T_ORANGE, T_MEAT, T_GREEN];
@@ -97,13 +97,14 @@ export function createRenderer(): Renderer {
     camVX += dx * 49;
     camVY += dy * 49;
   }
-  let swing = 0;
+  let swing = 0, zoom = 1, offers = 0;
   let squash = 0, gulp = 0, hurt = 0, wobbleT = 0;
   let cx = 0, cy = 150, ex = 0, ey = 110;
   let lookX = 0, lookY = 0, blink = 0, nextBlink = 2;
   let faceState = '', faceT = 0;
   let fxName = '', fxT = 0, fxAcc = 0;
   let sooty = 0, fridge = 0, frozen = 0;
+  let bristle = 0, stare = 0, raised: Sim['teeth'] | null = null;
   const flav = new Float32Array(FLAVOUR_IDS.length);
   let rush = 0, emitAcc = 0, scoreShown = 0;
 
@@ -326,12 +327,13 @@ export function createRenderer(): Renderer {
     gulp = Math.max(0, gulp - real * 3);
     hurt = Math.max(0, hurt - real * 2);
     wobbleT = Math.max(0, wobbleT - real * 2);
+    bristle = Math.max(0, bristle - real * 2.2); stare = Math.max(0, stare - real);
     faceT -= dt; fxT -= dt; sooty -= dt; fridge -= dt; frozen -= dt;
     if (faceT <= 0) faceState = '';
 
     for (let i = 0; i < 16 && i < sim.teeth.length; i++) {
       const t = sim.teeth[i];
-      const want = t.closed > 0 ? 0 : 34 + t.raise * 9;
+      const want = t.closed > 0 ? 0 : (sim.phase === 'calm' && view.mode === 'play' ? 46 : 34) + t.raise * 9;
       // down in 60 ms, back up in 200: a whole mouth of teeth letting go in the same instant is a flash
       off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 250);
     }
@@ -357,6 +359,7 @@ export function createRenderer(): Renderer {
     }
     lookX += (clamp(lx2 / 170, -1, 1) - lookX) * Math.min(1, real * 9);
     lookY += (clamp((ly2 + 120) / 220, -0.4, 1) - lookY) * Math.min(1, real * 9);
+    if (stare > 0) lookX = lookY = 0;
     nextBlink -= real;
     if (nextBlink <= 0) { blink = 0.14; nextBlink = 1.4 + rnd() * 3; }
     blink -= real;
@@ -387,13 +390,15 @@ export function createRenderer(): Renderer {
   }
 
   function ambient(sim: Sim, dt: number): void {
+    // a wet trail as it snaps home
+    if (sim.tongue.home > 0.02 && !calm) spawn(F.drip, sim.tongue.x, sim.tongue.y, 0, 14, 0.3, 0.55, 0, T_SPIT);
     emitAcc += dt * 14;
     fxAcc += dt * 18;
     while (emitAcc >= 1) {
       emitAcc -= 1;
       const i = (rnd() * FLAVOUR_IDS.length) | 0;
       // one in a few ticks per running flavour
-      for (let k = 0; k < sim.active.length; k++) {
+      for (let k = 0; k < sim.active.length && sim.phase !== 'calm'; k++) {
         const id = sim.active[k].id;
         const x = (rnd() - 0.5) * (cam.portrait ? 360 : 900), y = -300 + rnd() * 700;
         if (id === 'fizz') spawn(F.bubble, x, y + 200, 0, -90 - rnd() * 90, 1.6, 0.5 + rnd() * 0.6, 0, T_AQUA);
@@ -403,7 +408,7 @@ export function createRenderer(): Renderer {
         else if (id === 'garlic' && i < 6) spawn(F.stink, x, y, (rnd() - 0.5) * 20, -40, 1.8, 1, 0, T_GREEN);
         else if (id === 'gum' && i < 5) spawn(F.disc, x, y, 0, -20, 1.6, 0.8 + rnd(), 0, T_AQUA);
         else if (id === 'booze' && i < 5) spawn(F.bubble, x, y, (rnd() - 0.5) * 60, -30, 1.4, 0.8, 0, T_LILAC);
-        else if (id === 'hot' && i < 7) spawn(F.flame, x, 330 + rnd() * 90, 0, -80, 0.8, 0.9, 0, T_ORANGE);
+        else if (id === 'hot' && i < 7) spawn(F.flame, x, 285 + rnd() * 70, 0, -80, 0.8, 0.9, 0, T_ORANGE);
       }
       if (rush > 0.5) for (let k = 0; k < 2; k++) spawn(chunkF[k], (rnd() - 0.5) * 420, -330, (rnd() - 0.5) * 80, 260 + rnd() * 160, 0.8, 0.8, 500, CRUMBS[(rnd() * 4) | 0], 8);
     }
@@ -439,16 +444,37 @@ export function createRenderer(): Renderer {
     let s = f.data === 2 ? 2 : 1.16;
     if (f.t < 0.16 && (f.state === 'seated' || f.state === 'carried')) s *= 1 + 0.32 * (1 - f.t / 0.16);
     let a = f.pa + (f.a - f.pa) * alpha;
+    let jx = 0;
+    if (f.state === 'seated' && !calm && raised && f.tooth >= 0 && raised[f.tooth].raise > 0.6) jx = Math.sin(now * 55 + f.uid) * 1.6;
     if (def.cls === 'drop') a = Math.sin(now * 3 + f.uid) * 0.15;
     if (f.data === 1) at(F.rays, x, y, (def.r + 8) / 22, now * 0.7, Z.tint, T_MINT);
     if (!list) { at(F.disc, x, y, def.r / 10, a, Z.tint, def.cls === 'hazard' ? T_PAPER : T_GOLD); return; }
     const dmg = clamp(def.hp - f.hp, 0, list.length - 1);
-    SP[0] = x; SP[1] = y; SP[2] = a; SP[3] = SP[4] = s; SP[5] = 0; SP[6] = 1;
+    SP[0] = x + jx; SP[1] = y; SP[2] = a; SP[3] = SP[4] = s; SP[5] = 0; SP[6] = 1;
     batch.go(list[dmg], 0, M.color, 0);
+  }
+
+  /** what a mint does, on a solid card: this is the one thing in the game that has to be read */
+  function offer(id: string, x: number, bottom: number): void {
+    const n = habitName.get(id) ?? '', a = habitRule.get(id) ?? '', b = habitMore.get(id) ?? '';
+    const h = b ? 62 : 47, top = bottom - h;
+    rect(x - 63, top, 126, h, T_INK);
+    const wn = width(modak, n, 18), k = wn > 116 ? 18 * 116 / wn : 18;
+    str(modak, n, x - width(modak, n, k) / 2, top + 20, k, T_MINT);
+    str(bagel, a, x - width(bagel, a, 13) / 2, top + 36, 13, T_PAPER);
+    if (b) str(bagel, b, x - width(bagel, b, 13) / 2, top + 51, 13, T_PAPER);
+  }
+
+  /** In a ripple the next tooth is always obvious, so each one speaks up late; otherwise half the mouth would be lit at once. */
+  function notice(teeth: readonly Tooth[], i: number, sec: number): number {
+    const t = teeth[i].next, a = i > 0 ? teeth[i - 1].next : t, b = i < teeth.length - 1 ? teeth[i + 1].next : t;
+    const da = t > a ? t - a : a - t, db = t > b ? t - b : b - t;
+    return (da > 0.02 && da < 0.6) && (db > 0.02 && db < 0.6) ? sec * 0.45 : sec;
   }
 
   function world(sim: Sim, view: View): number {
     const now = view.now, alpha = view.alpha, teeth = sim.teeth;
+    raised = teeth;
     const throat = 1 + gulp * 0.14 * Math.sin(gulp * 12);
     at(F.throat0, 0, THROAT_Y, throat, 0, Z.gum);
     at(F.throat1, 0, THROAT_Y, 2 - throat, 0, Z.lip);
@@ -465,14 +491,17 @@ export function createRenderer(): Renderer {
       const s = t.w / TOOTH_W[t.kind];
       if (!t.alive) { at(F.socket, t.x, t.y, s, Math.atan2(-t.nx, t.ny), Z.gum); continue; }
       const v = (i ^ (i >> 2)) & 1;
-      if (t.raise > 0.45 && t.closed <= 0) {
-        const g = (t.raise - 0.45) / 0.55;
-        batch.put(F.maw, t.x, t.y, t.ny * (0.62 + g * 0.38) * s, -t.nx * (0.62 + g * 0.38) * s, t.nx * (0.62 + g * 0.38), t.ny * (0.62 + g * 0.38), T_WHITE, M.plate, Z.tint, 0, 1);
+      // the same six tenths of a second of notice at every tempo
+      const g = t.closed > 0 ? 0 : 1 - ((t.next - sim.beat) * 60) / (sim.bpm * notice(teeth, i, 0.6));
+      if (g > 0.04) {
+        const z = 0.62 + g * 0.5;
+        batch.put(F.maw, t.x, t.y, t.ny * z * s, -t.nx * z * s, t.nx * z, t.ny * z, T_ALARM, M.plate, Z.tint, 0, 1);
       }
-      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * (view.calm || sim.phase === 'rush' ? 0.12 : 0.3));
+      toothSprite(lowF[t.kind * 2 + v], t.x, t.y, t.nx, t.ny, s, t.gold ? Z.gold : Z.tooth, t.closed > 0 ? 0 : t.raise * 0.12);
       const dmg = sim.host.toothHp - t.hp;
       if (dmg > 0 && sim.host.toothHp < 50) toothSprite(crackF[Math.min(2, Math.ceil((dmg / sim.host.toothHp) * 3) - 1)], t.x, t.y, t.nx, t.ny, s, Z.tooth, 0);
     }
+    offers = 0;
     for (let i = 0; i < sim.props.length; i++) {
       const p = sim.props[i];
       if (!p.alive) continue;
@@ -483,14 +512,8 @@ export function createRenderer(): Renderer {
       else if (p.kind === 'bell') at(F.bellicon, x, y + bob, 1.8, Math.sin(now * 9) * 0.25, Z.gold);
       else if (p.kind === 'golden') at(F.star5, x, y + bob, 1.6, now * 2, Z.gold);
       else if (p.kind === 'mint') { at(F.ringfat, x, y + bob, 0.55, 0, Z.tint, T_MINT); at(F.disc, x, y + bob, 1, 0, Z.tint, T_PAPER); }
-      if (p.kind === 'mint') {
-        const n = habitName.get(p.s), r = habitRule.get(p.s);
-        const off2 = p.x < 0 ? -18 : 18;
-        if (n) str(modak, n, x + off2 - width(modak, n, 19) / 2, y + p.r + 24, 19, T_MINT);
-        const r2 = habitMore.get(p.s);
-        if (r) str(bagel, r, x + off2 - width(bagel, r, 13) / 2, y + p.r + 41, 13, T_PAPER);
-        if (r2) str(bagel, r2, x + off2 - width(bagel, r2, 13) / 2, y + p.r + 56, 13, T_PAPER);
-      } else if ((p.kind === 'slip' || p.kind === 'bill') && p.s) {
+      if (p.kind === 'mint') offers++;
+      else if ((p.kind === 'slip' || p.kind === 'bill') && p.s) {
         str(bagel, p.s, clamp(x - width(bagel, p.s, 13) / 2, -170, 40), y - 4, 13, T_PAPER);
       }
     }
@@ -504,17 +527,9 @@ export function createRenderer(): Renderer {
       SP[0] = px[i]; SP[1] = py[i]; SP[2] = prot[i]; SP[3] = SP[4] = psize[i] * (k > 0.3333 ? 1 : k * 3); SP[5] = 0; SP[6] = 1;
       batch.go(pframe[i], ptint[i], M.plate, Z.tint);
     }
-    // the banner lives above the throat and behind the tongue
-    const w = words[0];
-    if (w.t <= 1.05) {
-      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
-      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
-      if (full > 230) size *= 230 / full;
-      let x = -Math.min(230, full) / 2;
-      const y = -112 + squash * 5;
-      const al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
-      x = str(modak, w.text, x, y, size, w.tint, al);
-      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
+    if (offers) for (let i = 0; i < sim.props.length; i++) {
+      const p = sim.props[i];
+      if (p.alive && p.kind === 'mint') offer(p.s, p.x < 0 ? -65 : 65, p.y - 32);
     }
     return batch.n;
   }
@@ -556,9 +571,11 @@ export function createRenderer(): Renderer {
       // it comes towards you as it lifts, and trembles just before it drops
       const lift = t.closed > 0 ? 0 : t.raise;
       const jig = lift > 0.7 && !view.calm ? Math.sin(now * 70 + i * 2) * 1.3 : 0;
-// the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
+      // the tooth that is about to bite says so itself, for the last 0.45 s, and is white again the moment it lands
+      const doomed = t.closed <= 0 && o > 30 && (t.next - sim.beat) * 60 < sim.bpm * notice(teeth, i, 0.45);
+      // the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
       const far = Math.max(o + 19, 53), near = o - 19, mid = (far + near) / 2, long = (far - near) / 38, wide = (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13);
-      batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, t.gold ? Z.gold : Z.tooth, 0, 1);
+      batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, doomed ? Z.alarm : t.gold ? Z.gold : Z.tooth, 0, 1);
     }
     face(sim, view);
     for (const p of pops) {
@@ -567,6 +584,21 @@ export function createRenderer(): Renderer {
       let x = clamp(p.x, -150, 150) - numWidth(p.n, size) / 2;
       const y = p.y - 14 - p.t * 40;
       num(p.n, x, y, size, p.tint, p.t > 0.6 ? (0.8 - p.t) * 5 : 1);
+    }
+    // the banner is printed on the moustache: dark, central, and nobody has to play there
+    const w = words[0];
+    if (w.t <= 1.05 ) {
+      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : w.t > 0.93 ? Math.max(0.05, (1.05 - w.t) * 8.3) : 1);
+      const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
+      // on a phone the second flavour label reaches down to the moustache: the title moves over and makes room
+      const beside = cam.portrait && sim.active.length > 1;
+      const wide = beside ? 218 : 300;
+      if (full > wide) size *= wide / full;
+      let x = (beside ? 62 : 0) - Math.min(wide, full) / 2;
+      const y = -258 + squash * 14;
+      const al = 1;
+      x = str(modak, w.text, x, y, size, w.tint, al);
+      if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
     }
   }
 
@@ -603,7 +635,7 @@ export function createRenderer(): Renderer {
     const m = MUS[host];
     if (m) {
       const k = p ? 0.8 : 1.15;
-      batch.spin(F[m], 0, (p ? -275 : -278) + jolt + talk * 0.6 - snz, Math.sin(now * 2) * 0.015 + (faceState === 'slap' ? 0.12 : 0), k * (1 + squash * 0.08), k * (1 + Math.sin(now * 3) * 0.03), 0, M.plate, Z.hair, 0, 1);
+      batch.spin(F[m], 0, (p ? -275 : -278) + jolt + talk * 0.6 - snz - bristle * bristle * 9, Math.sin(now * 2) * 0.015 + (faceState === 'slap' ? 0.12 : 0), k * (1 + squash * 0.08), k * (1 + Math.sin(now * 3) * 0.03 + bristle * 0.28 * Math.abs(Math.sin(bristle * 16))), 0, M.plate, Z.hair, 0, 1);
     }
   }
 
@@ -614,31 +646,33 @@ export function createRenderer(): Renderer {
     scoreShown += (sim.score - scoreShown) * Math.min(1, view.dt * 14);
     if (Math.abs(sim.score - scoreShown) < 2) scoreShown = sim.score;
     num(Math.max(0, Math.round(scoreShown)), L, T0 + 26, 30, T_PAPER);
-    let x = glyph(modak, 215, L, T0 + 52, 22, T_MINT, 1);
-    x = num(sim.mult, x, T0 + 52, 22, T_MINT);
+    let x = glyph(modak, 215, L, T0 + 58, 30, T_MINT, 1);
+    x = num(sim.mult, x, T0 + 58, 30, T_MINT);
     if (sim.streak > 1) {
-      at(F.spark, x + 14, T0 + 45, 0.6, 0, Z.tint, T_MINT);
-      num(sim.streak, x + 24, T0 + 52, 16, T_PAPER);
+      at(F.spark, x + 14, T0 + 50, 0.6, 0, Z.tint, T_MINT);
+      num(sim.streak, x + 24, T0 + 57, 18, T_PAPER);
     }
     for (let i = 0; i < sim.active.length && i < 2; i++) {
       const a = sim.active[i];
-      const y = T0 + 76 + i * 32;
-      at(F.stamp, L + 13, y, 0.75, 0, Z.tint, FLAV_TINT[a.id]);
-      if (stampF[a.id]) art(stampF[a.id], L + 13, y, 1.15, -0.08);
-      str(bagel, WORD[a.id] ?? '', L + 31, y + 1, 14, T_PAPER);
-      for (let k = 0; k < a.left && k < 14; k++) rect(L + 31 + k * 5, y + 5, 3, 6, T_MINT);
+      const y = T0 + 86 + i * 42;
+      at(F.stamp, L + 17, y, 1, 0, Z.tint, FLAV_TINT[a.id]);
+      if (stampF[a.id]) art(stampF[a.id], L + 17, y, 1.5, -0.08);
+      str(bagel, WORD[a.id] ?? '', L + 40, y + 2, 19, T_PAPER);
+      for (let k = 0; k < a.left && k < 14; k++) rect(L + 40 + k * 6, y + 7, 4, 8, T_MINT);
     }
-    // bottom: the bell fills up, the tongue runs hot
-    const W = Math.min(220, cam.w * 0.5), bx0 = cam.w / 2 - W / 2, by0 = cam.h - cam.bottom - 20;
-    const bell = sim.phase === 'rush' ? 1 : sim.phase !== 'course' ? 0 : clamp(sim.appetite / Math.max(1, sim.quota), 0, 1);
-    rect(bx0 - 2, by0 - 2, W + 4, 15, T_INK);
-    rect(bx0, by0, W * bell, 11, T_MINT);
-    str(bagel, bell >= 1 && sim.phase === 'course' ? 'RING IT' : 'BELL', bx0 + W + 8, by0 + 11, 14, T_PAPER);
-    at(F.bellicon, bx0 - 15, by0 + 2, 0.85, bell >= 1 ? Math.sin(view.now * 9) * 0.25 : 0, Z.tint, T_PAPER);
+    // the bell fills up at the top, clear of the thumb; heat sits under it
+    const bx0 = Math.max(L + 128, cam.w / 2 - 110), by0 = T0 + 8, W = Math.min(220, cam.w - cam.right - 62 - bx0 - 12);
+    const course = sim.phase === 'course';
+    const bell = sim.phase === 'rush' ? 1 : course ? clamp(sim.appetite / Math.max(1, sim.quota), 0, 1) : 0;
+    const full = bell >= 1 && course;
+    rect(bx0 - 3, by0 - 3, W + 6, 20, T_INK);
+    rect(bx0, by0, W * bell, 14, full ? T_GOLD : T_MINT);
+    at(F.bellicon, bx0 - 4, by0 + 7, 1.25, full ? Math.sin(view.now * 9) * 0.25 : 0, Z.tint, full ? T_GOLD : T_PAPER);
+    str(bagel, full ? 'RING THE BELL' : course ? 'NEXT BELL' : 'BELL', bx0 + 4, by0 + 31, 13, T_PAPER);
     if (sim.tongue.heat > 0.05) {
-      rect(bx0 - 2, by0 - 14, W + 4, 9, T_INK);
-      rect(bx0, by0 - 12, W * clamp(sim.tongue.heat, 0, 1), 5, T_PAPER);
-      at(F.flame, bx0 - 15, by0 - 15, 0.6, 0, Z.tint, T_ORANGE);
+      rect(bx0 - 3, by0 + 37, W + 6, 12, T_INK);
+      rect(bx0, by0 + 40, W * clamp(sim.tongue.heat, 0, 1), 6, T_ORANGE);
+      at(F.flame, bx0 - 4, by0 + 43, 0.7, 0, Z.tint, T_ORANGE);
     }
   }
 
@@ -688,7 +722,10 @@ export function createRenderer(): Renderer {
     const dpr = q.scale, s = cam.s;
     const sh = view.calm ? 0 : 1;
     const sq = squash * (view.calm ? 0.15 : sim.phase === 'rush' ? 0.4 : 1); // a rush has enough going on: see the flash limit
-    const kx = s * (1 + sq * 0.03), ky = s * (1 - sq * 0.04);
+    // the rush leans in, the calm sits back
+    const near = view.calm || view.mode !== 'play' ? 1 : sim.phase === 'rush' ? 1.045 : sim.phase === 'calm' ? 0.94 : 1;
+    zoom += (near - zoom) * Math.min(1, view.dt * (near > zoom ? 5 : 2.2));
+    const kx = s * zoom * (1 + sq * 0.03), ky = s * zoom * (1 - sq * 0.04);
     const vx = cam.cx + camX * sh * s, vy = cam.cy + camY * sh * s + (-30 * s + 30 * ky);
     const hw = cam.w / 2, hh = cam.h / 2;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -798,11 +835,12 @@ export function createRenderer(): Renderer {
         // a ripple of single teeth is not a slam of the whole head, and two slams on top of each other are one
         if (e.a < 5 || view.now - thumped < 0.34) squash = Math.max(squash, 0.16);
         else {
-          squash = 1;
+          squash = sim.phase === 'rush' ? 0.5 : 1; // in a rush the bites come so fast that the full squash would be a flicker of its own
           thumped = view.now;
           if (sim.phase !== 'rush') knock(0, e.s === 'full' ? 6 : 4, view.now);
         }
-        for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
+        // sixteen pale marks at once are a flash when the bites come this fast
+        if (sim.phase !== 'rush') for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
         break;
       case 'chew':
         burst(chunkF[e.b % 3], v, y, 7, 210, 0.6, 1, 500, CRUMBS[e.b % 4]);
@@ -813,9 +851,11 @@ export function createRenderer(): Renderer {
         pop(v, y, e.a, T_PAPER);
         break;
       case 'mouthful':
+        if (e.a >= 4 && !view.calm) bristle = 1;
         say('MOUTHFUL ×', e.a, T_PAPER, 32, 2);
         break;
       case 'shave':
+        if (!view.calm) stare = 0.7;
         say('CLOSE SHAVE', -1, T_MINT, 28, 1);
         pop(v, y, e.a, T_MINT);
         break;
@@ -961,7 +1001,7 @@ export function createRenderer(): Renderer {
       for (const w of words) w.t = 9;
       for (const p of pops) p.t = 9;
       off.fill(34);
-      squash = camX = camY = camVX = camVY = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
+      zoom = 1; squash = camX = camY = camVX = camVY = gulp = hurt = wobbleT = rush = emitAcc = fxAcc = 0;
       faceState = fxName = '';
       faceT = fxT = sooty = fridge = frozen = 0;
       flav.fill(0);

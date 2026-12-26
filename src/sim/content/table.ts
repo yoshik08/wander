@@ -13,7 +13,7 @@ const PAIRINGS: Pairing[] = [
   { id: 'P05', food: ['cheese', 'biscuit'], stamp: 'AFTER DINNER' },
   { id: 'P06', food: ['steak', 'carrot', 'broccoli'], stamp: 'TWO VEG' },
   { id: 'P07', food: ['milk', 'biscuit'], stamp: 'BEDTIME' },
-  { id: 'P08', food: ['cheese', 'toast', 'grape'], stamp: 'PLOUGHMAN’S' },
+  { id: 'P08', food: ['cheese', 'toast'], stamp: 'PLOUGHMAN’S' },
 ];
 
 interface Table {
