@@ -505,8 +505,8 @@ export async function phone({ browser, url, report }) {
       await steps(p, 40);
       const got = await p.evaluate(() => __GAME_DEBUG__.sim.carried.length);
       const n = await p.evaluate(() => __GAME_DEBUG__.sim.stats.tosses);
-      // a real swipe covers this in a couple of frames
-      for (let i = 1; i <= 3; i++) await touch('touchMove', [200, 740 - i * 36]);
+      // a real swipe covers this in a couple of frames, so the moves are sent together: waiting for each one on a busy machine makes it a slow drag
+      await Promise.all([1, 2, 3].map((i) => touch('touchMove', [200, 740 - i * 36])));
       await steps(p, 50);
       await touch('touchEnd');
       const t = (await p.evaluate(() => __GAME_DEBUG__.sim.stats.tosses)) - n;

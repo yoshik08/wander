@@ -6,6 +6,8 @@ export const WHITE = '#fff6df';
 export const GOLD = '#ffc21f';
 /** the bite warning, and nothing else. Just short of a saturated red on purpose: those may not flash */
 export const ALARM = '#ff7f45';
+/** a tooth about to shut: as bright as an ordinary tooth (0.87 against 0.92), so the change of colour is loud but is no flash */
+export const DOOMED = '#d8ff4a';
 export const INK = '#1d1330';
 export const PAPER = '#f3e3c3';
 /** neutral type colour for things that are neither you, danger nor dinner */

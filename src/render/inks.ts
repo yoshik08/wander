@@ -1,5 +1,5 @@
 /** Which inks are on the press right now, and the wave that carries new ones across the face. */
-import { FLAVOUR_INKS, GOLD, HOST_INKS, INK, PAPER, PINK, WHITE, type Inks, ALARM } from '../art/palette.ts';
+import { FLAVOUR_INKS, GOLD, HOST_INKS, INK, PAPER, PINK, WHITE, type Inks, DOOMED } from '../art/palette.ts';
 import { FLAVOUR_IDS } from '../sim/rules.ts';
 import type { FlavourId } from '../sim/foods.ts';
 import { Z, ZONES } from './shaders.ts';
@@ -15,7 +15,7 @@ export const pack = (c: Rgb, a = 1): number =>
 export const lum = (c: Rgb): number => 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2;
 
 export const C_INK = rgb(INK);
-export const C_ALARM = rgb(ALARM);
+export const C_DOOMED = rgb(DOOMED);
 export const C_PAPER = rgb(PAPER);
 export const C_WHITE = rgb(WHITE);
 export const C_GOLD = rgb(GOLD);
@@ -135,7 +135,7 @@ export class Press {
     put(Z.gum, gum, mix(mouth, C_INK, 0.15), mix(gum, light, 0.55));
     put(Z.mouth, mouth, mix(mouth, C_INK, 0.7), gum);
     put(Z.tooth, C_WHITE, mix(C_WHITE, gum, 0.42), C_WHITE);
-    put(Z.alarm, mix(C_ALARM, C_WHITE, 0.18), mix(C_ALARM, C_INK, 0.35), mix(C_ALARM, C_WHITE, 0.5));
+    put(Z.alarm, C_DOOMED, mix(C_DOOMED, gum, 0.42), C_DOOMED);
     put(Z.gold, C_GOLD, mix(C_GOLD, C_INK, 0.42), mix(C_GOLD, C_PAPER, 0.7));
     put(Z.tongue, rgb(PINK.base), rgb(PINK.dark), rgb(PINK.light));
     put(Z.hair, mix(C_INK, shade, 0.12), mix(C_INK, shade, 0.55), mix(C_INK, skin, 0.6));
