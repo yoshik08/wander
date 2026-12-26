@@ -234,9 +234,7 @@ func _tick_event(dt: float) -> void:
 		if event.left <= 0.0: _ignored()
 		return
 	_event_in -= dt
-	if _event_in <= 0.0:
-		_event_in = rng.randf_range(180.0, 260.0)
-		big("event")
+	if _event_in <= 0.0: big("event")            # may wait for the stage. The next one is timed from its start
 func force_event(id: String) -> void: big("event", {"event": id})
 func _fits(id: String) -> bool:
 	var crew := broskis.on_duty().size()
@@ -272,6 +270,7 @@ func _start_event(id: String) -> void:
 			event.options = crew.slice(0, 3)
 			event.right = _pick(event.options)
 		"parade": _hype("parade")
+	_event_in = rng.randf_range(180.0, 260.0)
 	since_tap = 0.0
 	_say({"type": "stage", "id": "event", "event": id, "title": d.title, "rule": d.rule, "dur": event.left, "floor": event.floor,
 		"need": event.need, "options": event.options.duplicate()})
@@ -391,7 +390,7 @@ func _new_goal(slot: int) -> void:
 	o.erase(_last_goal)
 	var ids: Array = o.keys()
 	if not quick: ids = ids.filter(func(x: String) -> bool: return x in QUICK)
-	var id: String = _pick(ids)
+	var id := _longer(ids, o)
 	var g: Dictionary = o[id]
 	g.id = id
 	g.have = g.get("have", 0)
@@ -401,6 +400,15 @@ func _new_goal(slot: int) -> void:
 	s.goals[slot] = g
 	_last_goal = id
 	_say({"type": "goal", "slot": slot, "id": id, "text": g.text, "need": g.need})
+## Longer jobs come up more often. The economy counts on a goal every minute or so, and a five-second job pays the same as a long one
+func _longer(ids: Array, o: Dictionary) -> String:
+	var sum := 0.0
+	for x: String in ids: sum += clampf(o[x].secs, 3.0, 60.0)
+	var r := rng.randf() * sum
+	for x: String in ids:
+		r -= clampf(o[x].secs, 3.0, 60.0)
+		if r < 0.0: return x
+	return ids[-1]
 static func _fill(text: String, args: Array) -> String:
 	for a: Variant in args:
 		var i := text.find("{")
@@ -470,7 +478,7 @@ func note(m: Dictionary) -> void:
 		"assign":
 			if m.filled: _goal("staff", 1)
 		"level_up":
-			if has("level"): big("level", {"level": m.level, "crate": m.crate})
+			big("level", {"level": m.level, "crate": m.crate})
 
 ## a rebirth: the tower is new, so everything that pointed at it goes
 func reset_run() -> void:

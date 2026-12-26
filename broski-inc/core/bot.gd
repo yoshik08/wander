@@ -1,11 +1,16 @@
 class_name Bot
 extends RefCounted
 ## A stand-in player for the tests and the demo. Taps, buys the best payback, opens crates, chases strangers, answers events.
+## It has one thumb: every press takes a moment, a crate takes its reel. An instant bot would prove nothing about the pacing.
+const T_BUY := 0.6           # find the floor, press
+const T_CRATE := 3.0         # the tab, the reel, the way back
+const T_TAP := 0.4
 var sim: Sim
 var rng := RandomNumberGenerator.new()
 var taps := 3.0              # floor taps a second
 var _tap := 0.0
 var _buy := 0.0
+var _busy := 0.0
 var _see := 0.0
 var _slow := 0.0
 var _saving := 0.0
@@ -16,6 +21,8 @@ func _init(s: Sim, seed_ := 1) -> void:
 	sim = s
 	rng.seed = seed_
 func tick(dt: float) -> void:
+	_busy -= dt
+	if _busy > 0.0: return
 	_tap += dt * taps
 	while _tap >= 1.0:
 		_tap -= 1.0
@@ -25,28 +32,31 @@ func tick(dt: float) -> void:
 		if e.get("id", "") == "group_order": n = e.floor
 		elif e.get("id", "") == "capy_nap" and n == e.floor: continue
 		sim.tap(n)
-	_buy -= dt
-	if _buy <= 0.0:
-		_buy = 0.25
-		for i in 4:
-			if not _shop(): break
 	_see -= dt
 	if _see <= 0.0:
-		_see = rng.randf_range(0.3, 1.2)
-		if sim.s.fuse >= Director.FUSE_FULL: sim.director.light()
-		if not sim.director.walkin.is_empty(): sim.director.catch_walkin()
-		_event()
+		_see = rng.randf_range(0.5, 2.0)
+		if sim.s.fuse >= Director.FUSE_FULL and sim.director.light(): _busy = T_TAP
+		elif not sim.director.event.is_empty(): _event()
+		elif not sim.director.walkin.is_empty() and sim.director.catch_walkin(): _busy = T_TAP
+		if _busy > 0.0: return
+	_buy -= dt
+	if _buy <= 0.0:
+		_buy = 0.2
+		if _shop():
+			_busy = T_BUY
+			return
 	_slow -= dt
 	if _slow <= 0.0:
-		_slow = 2.0
+		_slow = 5.0
 		var k := sim.next_crate()
-		if k != "": sim.open(k)
+		if k != "" and not sim.open(k).is_empty(): _busy = T_CRATE
 		if sim.broskis.empty_slots() > 0 and not sim.broskis.bench().is_empty() or rng.randf() < 0.05: sim.broskis.auto()
 		var crew := sim.broskis.on_duty()
 		if not crew.is_empty() and rng.randf() < 0.3: sim.poke(crew[rng.randi_range(0, crew.size() - 1)])
 func _event() -> void:
 	var e := sim.director.event
 	if e.is_empty() or rng.randf() < 0.15: return
+	_busy = T_TAP
 	if e.id in ["power_cut", "resign"]:
 		for i in 3: sim.director.answer()
 	elif not e.options.is_empty(): sim.director.answer(e.options[rng.randi_range(0, e.options.size() - 1)])
