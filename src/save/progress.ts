@@ -83,13 +83,13 @@ export function applyRun(s: SaveData, sim: Sim, daily: string, found: string[], 
   const v = verdictFor(sim);
   return {
     host: sim.host.id, daily, seed: sim.seed, score: sim.score, best: s.best, newBest: sim.score > before && s.runs > 1, time: sim.time, course: sim.course,
-    courseName: sim.courseDef.name, verdict: v.verdict, because: v.because, icon: v.icon, closest: closestThing(s, sim, before), found, unlocked,
+    courseName: sim.courseDef.name, verdict: v.verdict, because: v.because, icon: v.icon, closest: closestThing(s, sim, before, unlocked.length > 0), found, unlocked,
     bestMouthful: st.bestMouthful,
   };
 }
 
 /** One thing only: whatever the player nearly had. */
-export function closestThing(s: SaveData, sim: Sim, before: number): RunSummary['closest'] {
+export function closestThing(s: SaveData, sim: Sim, before: number, justOpened = false): RunSummary['closest'] {
   const list: { label: string; progress: number; detail: string; w: number }[] = [];
   if (before > 0 && sim.score < before) {
     const gap = before - sim.score;
@@ -99,7 +99,7 @@ export function closestThing(s: SaveData, sim: Sim, before: number): RunSummary[
     if (s.hosts.includes(u.host)) continue;
     const have = Math.min(u.have(s), u.need);
     if (!have) continue;
-    list.push({ label: 'A new mouth', progress: have / u.need, detail: `${have.toLocaleString('en')} of ${u.need.toLocaleString('en')} ${u.unit}`, w: 1 });
+    list.push({ label: justOpened ? 'And another mouth' : 'A new mouth', progress: have / u.need, detail: `${have.toLocaleString('en')} of ${u.need.toLocaleString('en')} ${u.unit}`, w: 1 });
   }
   if (sim.phase === 'dead' && sim.course < 10 && sim.quota > 0) {
     const p = Math.min(1, sim.appetite / sim.quota);

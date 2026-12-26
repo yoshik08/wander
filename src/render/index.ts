@@ -1,7 +1,7 @@
 /** WebGL2 renderer: one man, printed. Everything per frame goes through two preallocated buffers. */
 import type { Camera, Quality, Renderer, RenderStats, View } from '../contracts.ts';
 import type { Sim } from '../sim/sim.ts';
-import type { Food, SimEvent } from '../sim/types.ts';
+import type { Food, SimEvent, Tooth } from '../sim/types.ts';
 import { ART, bake } from '../art/index.ts';
 import { FLAVOUR_IDS, HABITS, HOSTS } from '../sim/rules.ts';
 import { THROAT_Y } from '../sim/ring.ts';
@@ -397,7 +397,7 @@ export function createRenderer(): Renderer {
       emitAcc -= 1;
       const i = (rnd() * FLAVOUR_IDS.length) | 0;
       // one in a few ticks per running flavour
-      for (let k = 0; k < sim.active.length; k++) {
+      for (let k = 0; k < sim.active.length && sim.phase !== 'calm'; k++) {
         const id = sim.active[k].id;
         const x = (rnd() - 0.5) * (cam.portrait ? 360 : 900), y = -300 + rnd() * 700;
         if (id === 'fizz') spawn(F.bubble, x, y + 200, 0, -90 - rnd() * 90, 1.6, 0.5 + rnd() * 0.6, 0, T_AQUA);
@@ -464,6 +464,13 @@ export function createRenderer(): Renderer {
     if (b) str(bagel, b, x - width(bagel, b, 13) / 2, top + 51, 13, T_PAPER);
   }
 
+  /** In a ripple the next tooth is always obvious, so each one speaks up late; otherwise half the mouth would be lit at once. */
+  function notice(teeth: readonly Tooth[], i: number, sec: number): number {
+    const t = teeth[i].next, a = i > 0 ? teeth[i - 1].next : t, b = i < teeth.length - 1 ? teeth[i + 1].next : t;
+    const da = t > a ? t - a : a - t, db = t > b ? t - b : b - t;
+    return (da > 0.02 && da < 0.6) && (db > 0.02 && db < 0.6) ? sec * 0.45 : sec;
+  }
+
   function world(sim: Sim, view: View): number {
     const now = view.now, alpha = view.alpha, teeth = sim.teeth;
     raised = teeth;
@@ -484,7 +491,7 @@ export function createRenderer(): Renderer {
       if (!t.alive) { at(F.socket, t.x, t.y, s, Math.atan2(-t.nx, t.ny), Z.gum); continue; }
       const v = (i ^ (i >> 2)) & 1;
       // the same six tenths of a second of notice at every tempo
-      const g = t.closed > 0 ? 0 : 1 - ((t.next - sim.beat) * 60) / (sim.bpm * 0.6);
+      const g = t.closed > 0 ? 0 : 1 - ((t.next - sim.beat) * 60) / (sim.bpm * notice(teeth, i, 0.6));
       if (g > 0.04) {
         const z = 0.62 + g * 0.5;
         batch.put(F.maw, t.x, t.y, t.ny * z * s, -t.nx * z * s, t.nx * z, t.ny * z, T_ALARM, M.plate, Z.tint, 0, 1);
@@ -564,7 +571,7 @@ export function createRenderer(): Renderer {
       const lift = t.closed > 0 ? 0 : t.raise;
       const jig = lift > 0.7 && !view.calm ? Math.sin(now * 70 + i * 2) * 1.3 : 0;
       // the tooth that is about to bite says so itself, for the last 0.45 s, and is white again the moment it lands
-      const doomed = t.closed <= 0 && o > 30 && (t.next - sim.beat) * 60 < sim.bpm * 0.45;
+      const doomed = t.closed <= 0 && o > 30 && (t.next - sim.beat) * 60 < sim.bpm * notice(teeth, i, 0.45);
       // the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
       const far = Math.max(o + 19, 53), near = o - 19, mid = (far + near) / 2, long = (far - near) / 38, wide = (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13);
       batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, doomed ? Z.alarm : t.gold ? Z.gold : Z.tooth, 0, 1);
