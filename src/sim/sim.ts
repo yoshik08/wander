@@ -1422,7 +1422,7 @@ export class Sim {
     }
     if (this.phase === 'rush') {
       // steady rain over the whole width, however fast the music is: slow and everywhere looks like more than fast and in one stream
-      this.crumbAcc += Math.min(20 + this.course * 1.6, 34) * (30 / this.bpm);
+      this.crumbAcc += Math.min(12 + this.course, 20) * (30 / this.bpm);
       while (this.crumbAcc >= 1) {
         this.crumbAcc--;
         const x = this.rng.range(-96, 96);

@@ -563,9 +563,11 @@ export function createRenderer(): Renderer {
       // it comes towards you as it lifts, and trembles just before it drops
       const lift = t.closed > 0 ? 0 : t.raise;
       const jig = lift > 0.7 && !view.calm ? Math.sin(now * 70 + i * 2) * 1.3 : 0;
-// the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
+      // the tooth that is about to bite says so itself, for the last 0.45 s, and is white again the moment it lands
+      const doomed = t.closed <= 0 && o > 30 && (t.next - sim.beat) * 60 < sim.bpm * 0.45;
+      // the bite is a stretch, not a slide: the root stays put and the crown shoots inwards, so nothing dark is uncovered behind it
       const far = Math.max(o + 19, 53), near = o - 19, mid = (far + near) / 2, long = (far - near) / 38, wide = (t.w / TOOTH_W[t.kind]) * (1 + lift * 0.13);
-      batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, t.gold ? Z.gold : Z.tooth, 0, 1);
+      batch.put(frame, t.x + t.nx * mid + jig, t.y + t.ny * mid, t.ny * wide, -t.nx * wide, t.nx * long, t.ny * long, 0, M.plate, doomed ? Z.alarm : t.gold ? Z.gold : Z.tooth, 0, 1);
     }
     face(sim, view);
     for (const p of pops) {
@@ -578,12 +580,12 @@ export function createRenderer(): Renderer {
     // the banner is printed on the moustache: dark, central, and nobody has to play there
     const w = words[0];
     if (w.t <= 1.05 ) {
-      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : 1);
+      let size = w.size * (w.t < 0.12 ? 1.4 - w.t * 3.3 : w.t > 0.93 ? Math.max(0.05, (1.05 - w.t) * 8.3) : 1);
       const full = width(modak, w.text, size) + (w.n >= 0 ? numWidth(w.n, size * 0.8) : 0);
       if (full > 300) size *= 300 / full;
       let x = -Math.min(300, full) / 2;
       const y = -258 + squash * 14;
-      const al = w.t > 0.85 ? (1.05 - w.t) * 5 : 1;
+      const al = 1;
       x = str(modak, w.text, x, y, size, w.tint, al);
       if (w.n >= 0) num(w.n, x, y, size * 0.8, w.tint, al);
     }
@@ -633,19 +635,19 @@ export function createRenderer(): Renderer {
     scoreShown += (sim.score - scoreShown) * Math.min(1, view.dt * 14);
     if (Math.abs(sim.score - scoreShown) < 2) scoreShown = sim.score;
     num(Math.max(0, Math.round(scoreShown)), L, T0 + 26, 30, T_PAPER);
-    let x = glyph(modak, 215, L, T0 + 52, 22, T_MINT, 1);
-    x = num(sim.mult, x, T0 + 52, 22, T_MINT);
+    let x = glyph(modak, 215, L, T0 + 58, 30, T_MINT, 1);
+    x = num(sim.mult, x, T0 + 58, 30, T_MINT);
     if (sim.streak > 1) {
-      at(F.spark, x + 14, T0 + 45, 0.6, 0, Z.tint, T_MINT);
-      num(sim.streak, x + 24, T0 + 52, 16, T_PAPER);
+      at(F.spark, x + 14, T0 + 50, 0.6, 0, Z.tint, T_MINT);
+      num(sim.streak, x + 24, T0 + 57, 18, T_PAPER);
     }
     for (let i = 0; i < sim.active.length && i < 2; i++) {
       const a = sim.active[i];
-      const y = T0 + 76 + i * 32;
-      at(F.stamp, L + 13, y, 0.75, 0, Z.tint, FLAV_TINT[a.id]);
-      if (stampF[a.id]) art(stampF[a.id], L + 13, y, 1.15, -0.08);
-      str(bagel, WORD[a.id] ?? '', L + 31, y + 1, 14, T_PAPER);
-      for (let k = 0; k < a.left && k < 14; k++) rect(L + 31 + k * 5, y + 5, 3, 6, T_MINT);
+      const y = T0 + 86 + i * 42;
+      at(F.stamp, L + 17, y, 1, 0, Z.tint, FLAV_TINT[a.id]);
+      if (stampF[a.id]) art(stampF[a.id], L + 17, y, 1.5, -0.08);
+      str(bagel, WORD[a.id] ?? '', L + 40, y + 2, 19, T_PAPER);
+      for (let k = 0; k < a.left && k < 14; k++) rect(L + 40 + k * 6, y + 7, 4, 8, T_MINT);
     }
     // the bell fills up at the top, clear of the thumb; heat sits under it
     const bx0 = Math.max(L + 128, cam.w / 2 - 110), by0 = T0 + 8, W = Math.min(220, cam.w - cam.right - 62 - bx0 - 12);
