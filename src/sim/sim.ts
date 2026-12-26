@@ -401,9 +401,9 @@ export class Sim {
     if (this.phase === 'rush') {
       const flip = Math.round(b / 4) % 2 === 0;
       const g = this.groupSeq++;
-      for (let i = 0; i < TEETH; i++) this.addSlam(b + 0.5 + ((flip ? i : TEETH - 1 - i) / TEETH) * 2.5, 1 << i, g, 3);
-      // a slow ripple every bar, the whole jaw every other one
-      if (flip) this.addSlam(end, FULL, this.groupSeq++, 0);
+      // one bar the bite travels round the mouth, the next the whole jaw comes down. Both in one bar would shut a tooth three times in a second
+      if (flip) for (let i = 0; i < TEETH; i++) this.addSlam(b + 0.5 + ((Math.round(b / 8) % 2 ? i : TEETH - 1 - i) / TEETH) * 2.75, 1 << i, g, 3);
+      else this.addSlam(end, FULL, g, 0);
       this.refreshNext();
       return;
     }
@@ -1231,8 +1231,15 @@ export class Sim {
     f.y -= t.ny * over;
     const v = f.vx * t.nx + f.vy * t.ny;
     if (v > 0) {
-      f.vx -= t.nx * v * (1 + bounce);
-      f.vy -= t.ny * v * (1 + bounce);
+      // what only leans on the wall stays put: a heap that keeps hopping shimmers
+      const b = v < 60 ? 0 : bounce;
+      f.vx -= t.nx * v * (1 + b);
+      f.vy -= t.ny * v * (1 + b);
+      if (v < 60) {
+        f.vx *= 0.9;
+        f.vy *= 0.9;
+        f.va *= 0.8;
+      }
     }
     if (f.state === 'flying') {
       f.state = 'free';
@@ -1348,11 +1355,24 @@ export class Sim {
         const d2 = dx * dx + dy * dy;
         if (d2 >= rr * rr || d2 < 0.01) continue;
         const d = Math.sqrt(d2);
-        const p = (rr - d) * 0.25;
+        const p = Math.max(0, rr - d - 0.6) * 0.2;
         a.x -= (dx / d) * p;
         a.y -= (dy / d) * p;
         b.x += (dx / d) * p;
         b.y += (dy / d) * p;
+        // and pieces that touch stop pushing each other to and fro
+        const nx = dx / d;
+        const ny = dy / d;
+        const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rel < 0) {
+          const q = rel * 0.5;
+          a.vx += nx * q;
+          a.vy += ny * q;
+          b.vx -= nx * q;
+          b.vy -= ny * q;
+        }
+        a.va *= 0.94;
+        b.va *= 0.94;
       }
     }
   }

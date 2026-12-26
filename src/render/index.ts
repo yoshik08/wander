@@ -333,8 +333,8 @@ export function createRenderer(): Renderer {
     for (let i = 0; i < 16 && i < sim.teeth.length; i++) {
       const t = sim.teeth[i];
       const want = t.closed > 0 ? 0 : (sim.phase === 'calm' && view.mode === 'play' ? 46 : 34) + t.raise * 9;
-      // down in 60 ms, back up nearly as fast: a slow retreat drags its dark outline over every tooth it passes
-      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 900);
+      // down in 60 ms, back up in about 150: shutting and springing open equally fast is two flashes for every bite
+      off[i] = want < off[i] ? Math.max(want, off[i] - real * 850) : Math.min(want, off[i] + real * 260);
     }
 
     for (let i = 0; i < FLAVOUR_IDS.length; i++) {
@@ -831,11 +831,12 @@ export function createRenderer(): Renderer {
         // a ripple of single teeth is not a slam of the whole head, and two slams on top of each other are one
         if (e.a < 5 || view.now - thumped < 0.34) squash = Math.max(squash, 0.16);
         else {
-          squash = 1;
+          squash = sim.phase === 'rush' ? 0.5 : 1; // in a rush the bites come so fast that the full squash would be a flicker of its own
           thumped = view.now;
-          knock(0, e.s === 'full' ? 6 : 4, view.now);
+          knock(0, (e.s === 'full' ? 6 : 4) * (sim.phase === 'rush' ? 0.45 : 1), view.now);
         }
-        for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
+        // sixteen pale marks at once are a flash when the bites come this fast
+        if (sim.phase !== 'rush') for (const t of sim.teeth) if (t.alive && t.closed > 0) spawn(F.impact, t.x + t.nx * 28, t.y + t.ny * 28, t.nx * 70, t.ny * 70, 0.16, 0.6, 0, T_PAPER, 0, Math.atan2(t.nx, -t.ny));
         break;
       case 'chew':
         burst(chunkF[e.b % 3], v, y, 7, 210, 0.6, 1, 500, CRUMBS[e.b % 4]);

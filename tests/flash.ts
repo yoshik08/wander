@@ -13,6 +13,8 @@
  *                more than 3 times. This catches regions that take turns, where brighter and darker halves cancel out.
  * Corrected on 2026-12-26: the cell rule used to leave out the second half. It then counted anything that moves (a tongue swinging, crumbs
  * raining) as one large flash although no two places changed at the same moment. That number is still reported, as `motion`.
+ * Corrected on the same day: one event in which some cells brighten and their neighbours darken (a jaw closing) was counted as several
+ * reversals a frame apart. Reversals closer together than TOGETHER_MS now count once, as the word already meant everywhere else.
  * Every single opposing change counts as half a flash, so 7 changes in a second (3.5 flashes) already fail.
  */
 export const WINDOW_W = 341;
@@ -136,7 +138,9 @@ class Counter {
         if (Math.max(u, d) >= this.need && (!bl.length || t - bl[bl.length - 1] > TOGETHER_MS)) bl.push(t);
         while (bl.length && bl[0] <= t - SECOND) bl.shift();
         const dir = Math.max(u, d) < this.need ? 0 : u > d ? 1 : d > u ? -1 : 0;
-        if (dir && dir !== this.wdir[n]) {
+        // what happens within TOGETHER_MS is one event, even if part of the area brightens while the rest darkens
+        const last = this.wlog[n][this.wlog[n].length - 1] ?? -1e9;
+        if (dir && dir !== this.wdir[n] && t - last >= TOGETHER_MS - 1) {
           this.wdir[n] = dir;
           const log = this.wlog[n];
           log.push(t);
@@ -374,6 +378,11 @@ export function selfTest(): { name: string; expect: boolean; got: boolean; flash
     run('2 Hz red against grey', true, (t) => (wave(t, 2) ? [1, 0, 0] : [0.2126, 0.2126, 0.2126])),
     run('5 Hz dark red against black', false, (t) => (wave(t, 5) ? [0.2, 0, 0] : K)),
     run('5 Hz dull pink against grey', true, (t) => (wave(t, 5) ? [0.5, 0.42, 0.45] : G)),
+    run('one shutter a second, halves crossing over in four frames', true, (t, x) => {
+      const phase = ((t / 1000) * 2) % 2, k = Math.floor((phase % 1) * 60), late = (x >> 3) % 2 ? 3 : 0;
+      return (phase >= 1) === (k >= late) !== (x >> 2) % 2 > 0 ? W : K;
+    }),
+    run('15 Hz full screen', false, (t) => (wave(t, 15) ? W : K)),
     run('a disc racing round in circles', true, (t, x, y) => {
       const a = (t / 1000) * Math.PI * 9;
       return Math.hypot(x - 40 - Math.cos(a) * 18, y - 32 - Math.sin(a) * 18) < 9 ? W : K;
