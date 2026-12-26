@@ -57,4 +57,3 @@ Worth a look in 2.4, before the art makes it obvious.
 - `tools/check.sh` now runs the tests four at a time and fails a test that prints no PASS. The rules are the same.
 - `tools/check.sh` hides the ten pacing lines that task 1.1 asks to see. Run `tests/test_economy.gd` directly to see them.
 - The economy bot opens three Mythical crates every day, so the pacing assumes a player who watches three ads daily.
-- "Commit and push to main": this copy lives in a folder of the `wander` repo, whose `main` deploys another game. Work goes to the session branch.
